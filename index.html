@@ -3,20 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Träningsplan Prompt Builder</title>
+  <title>Träningsplan PDF-generator</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Font: Inter -->
+  <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
   <!-- SheetJS for Excel/CSV parsing -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- PDF.js for client-side PDF text extraction -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- jsPDF & JSZip for generating 1-page-per-student PDF collections -->
+  <!-- jsPDF for single combined multi-page PDF generation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -30,7 +31,6 @@
     };
   </script>
   <style>
-    /* Subtle custom scrollbar for prompt and table containers */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -46,6 +46,10 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    .dropzone-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
@@ -53,1197 +57,2283 @@
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
     <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700">
-      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-      </svg>
-      <span id="toast-message">Kopierat till urklipp!</span>
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+      <span id="toast-message">Klart!</span>
     </div>
   </div>
 
-  <!-- Top Navigation / Header -->
+  <!-- Top Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div class="flex items-start sm:items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-          </svg>
+          <i data-lucide="file-check-2" class="w-5 h-5"></i>
         </div>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Träningsplan Prompt Builder</h1>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Träningsplan PDF-generator</h1>
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-              </svg>
-              100% Lokalt &amp; GDPR-säkert
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              100% Lokalt &bull; Utan AI &bull; 1 samlad PDF
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-            All bearbetning sker direkt i din webbläsare – inga elevdata skickas till någon server.
+            Skapa en samlad multi-page A4-PDF (1 sida per elev) direkt från prov-PDF, resurslista och Kunskapsmatrisen.
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-2.5 self-start md:self-auto">
         <button id="btn-load-example" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
           Ladda exempel (3.9 Funktioner)
         </button>
-        <button id="btn-reset" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">
-          Rensa allt
+        <button id="btn-reset" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          Återställ
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content Grid -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-8">
 
-    <!-- Global Template & Privacy Settings Bar -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+    <!-- =================================================================== -->
+    <!-- STEG 1: Prov & Resurslista                                          -->
+    <!-- =================================================================== -->
+    <section class="space-y-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow-2xs">1</span>
         <div>
-          <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
-            Mallinställningar &amp; Regler
-          </h2>
-          <p class="text-xs text-slate-500 mt-0.5">Sparas automatiskt i din webbläsare inför framtida prov.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-4">
-          <!-- Verification Gate Toggle -->
-          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-            <input type="checkbox" id="toggle-verification-gate" checked class="sr-only peer" />
-            <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600 relative"></div>
-            <span class="text-xs font-medium text-slate-700">Verifieringssteg (pausa före PDF)</span>
-          </label>
-
-          <!-- GDPR Mode Toggle -->
-          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-            <input type="checkbox" id="toggle-gdpr-mode" class="sr-only peer" />
-            <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600 relative"></div>
-            <span class="text-xs font-medium text-slate-700">GDPR-läge (Elev 1, Elev 2...)</span>
-          </label>
+          <h2 class="text-base font-bold text-slate-900">Steg 1: Prov &amp; Resurslista</h2>
+          <p class="text-xs text-slate-500">Ladda upp provets PDF för automatisk rubrik och nyckelord, ange din resurslista och ställ in planmallen.</p>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-        <div>
-          <label for="setting-chapter-title" class="block text-xs font-semibold text-slate-700 mb-1.5">
-            Kapitel / Rubrik på träningsplan
-          </label>
-          <input type="text" id="setting-chapter-title" value="3.9 Funktioner" placeholder="t.ex. 3.9 Funktioner" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- 1A. Prov-PDF -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">1A. Prov-PDF (Valfritt)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Fyller automatiskt i kapitelrubrik och hjälper till vid auto-koppling.</p>
+              </div>
+              <span id="pdf-status-badge" class="hidden text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0"></span>
+            </div>
+
+            <!-- Sandboxed-iframe-safe native label + file input -->
+            <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" class="sr-only" />
+            <label for="pdf-file-input" id="pdf-dropzone" class="mt-2 flex flex-col items-center justify-center text-center gap-2 border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50/70 hover:bg-indigo-50/30 rounded-xl p-5 cursor-pointer transition select-none">
+              <div class="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center pointer-events-none">
+                <i data-lucide="file-up" class="w-5 h-5"></i>
+              </div>
+              <div class="pointer-events-none">
+                <p id="pdf-dropzone-title" class="text-xs sm:text-sm font-semibold text-slate-700">Klicka eller dra in provets PDF-fil här</p>
+                <p id="pdf-dropzone-subtitle" class="text-xs text-slate-400 mt-0.5">Extraherar titel och frågetext lokalt i webbläsaren</p>
+              </div>
+              <span class="mt-1 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-indigo-700 shadow-2xs pointer-events-none">
+                Välj PDF-fil
+              </span>
+            </label>
+
+            <!-- Feedback Banner -->
+            <div id="pdf-feedback-banner" class="hidden mt-3 px-3 py-2 rounded-xl text-xs font-medium border"></div>
+          </div>
+
+          <!-- Collapsible Preview of Extracted PDF Text -->
+          <details id="pdf-text-details" class="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none flex items-center justify-between">
+              <span>Visa / redigera extraherad provtext</span>
+              <span id="test-char-count" class="text-[11px] font-normal text-slate-400">0 tecken</span>
+            </summary>
+            <div class="mt-2.5">
+              <textarea id="test-content-textarea" rows="6" placeholder="Klistra in provets frågor här (t.ex. 1. ..., 2. ...) eller ladda upp en PDF ovan..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+            </div>
+          </details>
         </div>
 
-        <div>
-          <label for="setting-enrichment" class="block text-xs font-semibold text-slate-700 mb-1.5">
-            Fördjupning / När du är klar med allt ovan
+        <!-- 1B. App- & Resurslista -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">1B. App- &amp; Resurslista (Prioriteringsordning uppifrån och ned)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  Ordningen uppifrån och ned styr prioriteringsordningen i elevernas träningsplaner.
+                </p>
+              </div>
+
+              <!-- Saved Lists Controls -->
+              <div class="flex items-center gap-1.5 shrink-0">
+                <select id="resource-preset-select" class="rounded-lg border border-slate-300 text-xs px-2.5 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="">Sparade listor...</option>
+                </select>
+                <button id="btn-save-preset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer">
+                  Spara lista
+                </button>
+                <button id="btn-delete-preset" type="button" title="Ta bort vald sparad lista" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+                  Ta bort
+                </button>
+              </div>
+            </div>
+
+            <!-- Inline Save Preset Bar -->
+            <div id="save-preset-bar" class="hidden mb-3 p-2.5 bg-indigo-50 rounded-xl border border-indigo-200 flex items-center gap-2">
+              <input type="text" id="new-preset-name" placeholder="Namn på resurslista (t.ex. 3.0–3.8 Funktioner)" class="flex-1 rounded-lg border border-indigo-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none" />
+              <button id="btn-confirm-save-preset" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 cursor-pointer">Spara</button>
+              <button id="btn-cancel-save-preset" type="button" class="px-2 py-1.5 text-xs text-slate-500 hover:text-slate-700 cursor-pointer">Avbryt</button>
+            </div>
+
+            <textarea id="resources-textarea" rows="8" placeholder="Skriv varje moment som en rubrik följt av resurser med streck (-), eller ett moment per rad:
+
+3.0 Koordinatsystem
+- App 3.0 Koordinatsystem på Google Classroom
+
+3.1 Tolka grafer
+- App 3.1 Tolka grafer på Google Classroom
+- Arbetsblad 1–2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>Tips: Använd radbrytning mellan varje moment och <code class="bg-slate-100 px-1 py-0.5 rounded">-</code> framför appar/arbetsblad.</span>
+            <span id="parsed-blocks-badge" class="font-semibold text-indigo-600">0 moment tolkade</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1C. Mallinställningar & Regler -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Mallinställningar &amp; Regler</h3>
+            <span class="text-xs text-slate-400 hidden sm:inline">&bull; Sparas automatiskt i din webbläsare</span>
+          </div>
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-gdpr-mode" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600 relative"></div>
+            <span class="text-xs font-medium text-slate-700">GDPR-läge (Elev 1, Elev 2...)</span>
           </label>
-          <textarea id="setting-enrichment" rows="3" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">☐ Läroboken s. 132, uppgift 3140–3148
-☐ Fördjupningsblad: Linjära & exponentiella modeller</textarea>
         </div>
 
-        <div>
-          <label for="setting-checkin" class="block text-xs font-semibold text-slate-700 mb-1.5">
-            Avstämning (längst ned på planen)
-          </label>
-          <textarea id="setting-checkin" rows="3" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">☐ Jag har arbetat igenom alla områden ovan.
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="setting-chapter-title" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Kapitel / Rubrik på träningsplan
+            </label>
+            <input type="text" id="setting-chapter-title" value="" placeholder="T.ex. 3.9 Funktioner eller Algebra" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Fylls i automatiskt när du laddar upp en prov-PDF.</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="setting-enrichment" class="block text-xs font-semibold text-slate-700">
+                Fördjupning / När du är klar med allt ovan
+              </label>
+              <button type="button" id="btn-toggle-standard-enrichment" aria-pressed="true" title="Klicka för att välja eller avmarkera standardtexten för fördjupning" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer shrink-0">
+                <span id="standard-enrichment-icon">✓</span>
+                <span id="standard-enrichment-label">Standardtext</span>
+              </button>
+            </div>
+            <textarea id="setting-enrichment" rows="3" placeholder="Valfritt: egna fördjupningsuppgifter (t.ex. ☐ Läroboken s. 90, uppgift 2103–2114)..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+            <p id="standard-enrichment-hint" class="text-[11px] text-indigo-600 mt-1 truncate" title="Se veckoplaneringen för sidnummer och uppgifter i läroboken att arbeta med för varje område, och/eller arbeta med C- och A-nivåuppgifter på Kunskapsmatrisen.">
+              Inkluderar standardtext: "Se veckoplaneringen för sidnummer..."
+            </p>
+          </div>
+
+          <div>
+            <label for="setting-checkin" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Avstämning (längst ned på planen)
+            </label>
+            <textarea id="setting-checkin" rows="3" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">☐ Jag har arbetat igenom alla områden ovan.
 ☐ Jag känner mig säker på dessa moment.
 ☐ Jag är redo för en ny avstämning.</textarea>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Two-Column Workspace: Inputs (Left) & Verification + Output (Right) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- =================================================================== -->
+    <!-- STEG 2: Resultat (Kunskapsmatrisen Excel) & Frågekoppling           -->
+    <!-- =================================================================== -->
+    <section class="space-y-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow-2xs">2</span>
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Steg 2: Resultat (Kunskapsmatrisen Excel) &amp; Frågekoppling</h2>
+          <p class="text-xs text-slate-500">Ladda upp Excel-filen från Kunskapsmatrisen och koppla varje provfråga till rätt moment i resurslistan.</p>
+        </div>
+      </div>
 
-      <!-- LEFT COLUMN: Steps 1, 2, 3 -->
-      <div class="lg:col-span-6 space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 2A. Elevresultat (Kunskapsmatrisen Excel) -->
+        <div class="lg:col-span-6 min-w-0 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-slate-900">2A. Elevresultat (Kunskapsmatrisen Excel)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Läser 2-raders rubriker, ignorerar <code>nivå</code>-kolumner och hämtar poäng från <code>Tot</code>.</p>
+            </div>
+            <span id="excel-file-badge" class="hidden text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 truncate max-w-[180px] shrink-0"></span>
+          </div>
 
-        <!-- STEP 1: Test PDF / Questions -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+          <!-- Sandboxed-iframe-safe native label + file input -->
+          <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="sr-only" />
+          <label for="excel-file-input" id="excel-dropzone" class="w-full flex flex-col sm:flex-row items-center justify-between gap-3 border-2 border-dashed border-slate-300 hover:border-teal-500 bg-slate-50/70 hover:bg-teal-50/30 rounded-xl p-4 cursor-pointer transition select-none">
+            <div class="flex items-center gap-3 text-slate-600 pointer-events-none min-w-0">
+              <div class="w-9 h-9 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+              </div>
+              <div class="text-left min-w-0">
+                <p id="excel-dropzone-title" class="text-xs sm:text-sm font-semibold text-slate-700 truncate">Ladda upp Excel-fil (.xlsx, .xls, .csv)</p>
+                <p id="excel-dropzone-subtitle" class="text-xs text-slate-400">Dra och släpp eller klicka här</p>
+              </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-teal-700 shadow-2xs pointer-events-none shrink-0">
+              Välj Excel-fil
+            </span>
+          </label>
+
+          <!-- Column Selection & Mapping (Open by default when Excel is loaded) -->
+          <div id="column-mapper-panel" class="hidden rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span class="text-xs font-bold text-slate-800">Kolumnval &amp; tolkning</span>
+              </div>
+              <span id="detected-summary-pill" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <h2 class="text-base font-bold text-slate-900">Provets innehåll (PDF eller text)</h2>
-                <p class="text-xs text-slate-500">Ladda upp prov-PDF så extraheras uppgifterna automatiskt.</p>
-              </div>
-            </div>
-            <span id="pdf-status-badge" class="hidden text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700"></span>
-          </div>
-
-          <!-- PDF Dropzone -->
-          <div id="pdf-dropzone" role="button" tabindex="0" class="mt-2 flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50/70 hover:bg-indigo-50/30 rounded-xl p-4 cursor-pointer transition">
-            <input type="file" id="pdfInput" accept=".pdf,application/pdf" class="hidden" />
-            <div class="flex items-center gap-3 text-slate-600 pointer-events-none">
-              <svg class="w-6 h-6 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
-              <div class="text-left">
-                <p id="pdf-dropzone-title" class="text-xs sm:text-sm font-medium text-slate-700">Klicka eller dra in provets PDF-fil här</p>
-                <p id="pdf-dropzone-subtitle" class="text-xs text-slate-400">Text från alla sidor läses in lokalt via PDF.js</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- PDF Status Feedback Banner -->
-          <div id="pdf-feedback-banner" class="hidden mt-2.5 px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-2"></div>
-
-          <!-- Editable Test Textarea -->
-          <div class="mt-3">
-            <div class="flex items-center justify-between mb-1">
-              <label for="test-content-textarea" class="text-xs font-semibold text-slate-700">Extraherad / inklistrad provtext</label>
-              <span id="test-char-count" class="text-[11px] text-slate-400">0 tecken</span>
-            </div>
-            <textarea id="test-content-textarea" rows="6" placeholder="Klistra in provets frågor här eller ladda upp en PDF ovan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
-          </div>
-        </section>
-
-        <!-- STEP 2: App & Resource List -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Appar, moment &amp; resurser</h2>
-                <p class="text-xs text-slate-500">Lista dina appar, arbetsblad och boksidor som AI:n ska välja bland.</p>
-              </div>
-            </div>
-
-            <!-- Preset Controls -->
-            <div class="flex items-center gap-1.5">
-              <select id="resource-preset-select" class="rounded-lg border border-slate-300 text-xs px-2.5 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="">Sparade listor...</option>
-              </select>
-              <button id="btn-save-preset" type="button" title="Spara aktuell resurslista" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
-                Spara lista
-              </button>
-            </div>
-          </div>
-
-          <!-- Save Preset Inline Input (hidden by default) -->
-          <div id="save-preset-bar" class="hidden mb-3 p-2.5 bg-indigo-50 rounded-xl border border-indigo-200 flex items-center gap-2">
-            <input type="text" id="new-preset-name" placeholder="Namn på lista (t.ex. Kap 3 Funktioner)" class="flex-1 rounded-lg border border-indigo-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none" />
-            <button id="btn-confirm-save-preset" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 cursor-pointer">Spara</button>
-            <button id="btn-cancel-save-preset" type="button" class="px-2 py-1.5 text-xs text-slate-500 hover:text-slate-700 cursor-pointer">Avbryt</button>
-          </div>
-
-          <div>
-            <textarea id="resources-textarea" rows="7" placeholder="Exempel:
-3.0 Koordinatsystem
-3.1 Tolka grafer
-3.2 Proportionalitet
-3.3 Beskrivsättet f(x) grafiskt
-3.4 Beskrivsättet f(x) algebraiskt
-3.5 Funktioner ordproblem
-3.6 Blandade uppgifter
-3.7 Förändringsfaktorer & upprepande förändringar
-3.8 Exponentiella funktioner" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
-          </div>
-
-          <div class="mt-3">
-            <label for="priority-order-input" class="block text-xs font-semibold text-slate-700 mb-1">
-              Prioriteringsordning (standard: följer app-listans ordning uppifrån och ned)
-            </label>
-            <input type="text" id="priority-order-input" placeholder="Standard: Följer ordningen i app-listan ovan (lämna tomt, eller ange egen ordning t.ex. 1, 2, 7a...)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-          </div>
-        </section>
-
-        <!-- STEP 3: Excel Student Results -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">3</span>
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Elevresultat (Excel / CSV)</h2>
-                <p class="text-xs text-slate-500">Appen räknar ut poäng och missade frågor åt AI:n så inget blir fel.</p>
-              </div>
-            </div>
-            <span id="excel-file-badge" class="hidden text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
-          </div>
-
-          <!-- Excel Dropzone -->
-          <div id="excel-dropzone" role="button" tabindex="0" class="mt-2 flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-teal-500 bg-slate-50/70 hover:bg-teal-50/30 rounded-xl p-4 cursor-pointer transition">
-            <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" class="hidden" />
-            <div class="flex items-center gap-3 text-slate-600 pointer-events-none">
-              <svg class="w-6 h-6 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <div class="text-left">
-                <p id="excel-dropzone-title" class="text-xs sm:text-sm font-medium text-slate-700">Ladda upp Excel-fil (.xlsx, .xls, .csv)</p>
-                <p id="excel-dropzone-subtitle" class="text-xs text-slate-400">Välj sedan vilka kolumner som är namn och provfrågor</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Column Mapper Panel (shown once spreadsheet data is loaded) -->
-          <div id="column-mapper-panel" class="hidden mt-4 pt-4 border-t border-slate-100 space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div>
-                <label for="select-sheet" class="block text-xs font-semibold text-slate-700 mb-1">Flik (Sheet)</label>
-                <select id="select-sheet" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                <label for="select-sheet" class="block text-[11px] font-semibold text-slate-700 mb-1">Flik (Sheet)</label>
+                <select id="select-sheet" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
               </div>
               <div>
-                <label for="select-header-row" class="block text-xs font-semibold text-slate-700 mb-1">Rad med frågenummer</label>
-                <select id="select-header-row" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                <label for="select-header-row" class="block text-[11px] font-semibold text-slate-700 mb-1">Rad med frågenummer</label>
+                <select id="select-header-row" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
               </div>
               <div>
-                <label for="select-name-col" class="block text-xs font-semibold text-slate-700 mb-1">Kolumn för Elevnamn</label>
-                <select id="select-name-col" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                <label for="select-name-col" class="block text-[11px] font-semibold text-slate-700 mb-1">Kolumn för Elevnamn</label>
+                <select id="select-name-col" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
               </div>
               <div>
-                <label for="select-total-col" class="block text-xs font-semibold text-slate-700 mb-1">Kolumn för Totalpoäng</label>
-                <select id="select-total-col" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                <label for="select-total-col" class="block text-[11px] font-semibold text-slate-700 mb-1">Kolumn för Totalpoäng</label>
+                <select id="select-total-col" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
               </div>
             </div>
 
-            <!-- Max Score & Scoring Rule -->
-            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <div class="flex items-center gap-2 text-xs">
-                <label for="input-max-score" class="font-semibold text-slate-700">Maxpoäng (Total):</label>
-                <input type="number" id="input-max-score" min="1" placeholder="Auto" class="w-20 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 text-xs">
+              <div class="flex items-center gap-1.5 text-slate-600">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span class="font-medium">Total &amp; maxpoäng:</span>
+                <span id="excel-total-source-badge" class="font-mono text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">Läses från Excel (Tot)</span>
               </div>
-              <div class="flex flex-wrap items-center gap-3 text-xs">
-                <span class="font-semibold text-slate-700">Frågebedömning:</span>
-                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input type="radio" name="scoring-mode" value="1-is-correct" checked class="text-indigo-600 focus:ring-indigo-500" />
-                  <span><strong>&gt; 0 / Max</strong> = Rätt, <strong>0</strong> = Fel</span>
+              <div class="flex items-center gap-3">
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="scoring-mode" value="1-is-correct" checked class="text-indigo-600" />
+                  <span><strong>1</strong>=Rätt, <strong>0</strong>=Fel</span>
                 </label>
-                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input type="radio" name="scoring-mode" value="0-is-correct" class="text-indigo-600 focus:ring-indigo-500" />
-                  <span><strong>0</strong> = Rätt, <strong>1</strong> = Fel</span>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="scoring-mode" value="0-is-correct" class="text-indigo-600" />
+                  <span><strong>0</strong>=Rätt, <strong>1</strong>=Fel</span>
                 </label>
               </div>
             </div>
 
-            <!-- Question Columns Multi-Select -->
             <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-semibold text-slate-700">Välj frågekolumner (<span id="selected-q-count">0</span> valda):</span>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-semibold text-slate-700">Frågekolumner (<span id="selected-q-count">0</span> valda):</span>
                 <div class="flex gap-2">
                   <button type="button" id="btn-select-all-cols" class="text-[11px] font-medium text-indigo-600 hover:underline cursor-pointer">Markera alla</button>
                   <button type="button" id="btn-deselect-all-cols" class="text-[11px] font-medium text-slate-500 hover:underline cursor-pointer">Avmarkera</button>
                 </div>
               </div>
-              <div id="question-columns-container" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2.5 bg-slate-50 rounded-xl border border-slate-200"></div>
-            </div>
-          </div>
-        </section>
-
-      </div>
-
-      <!-- RIGHT COLUMN: Verification Table & Generated Prompt -->
-      <div class="lg:col-span-6 space-y-6">
-
-        <!-- Live Verification Table -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                Förhandsgranskning av elevresultat
-                <span id="student-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0 elever</span>
-              </h2>
-              <p class="text-xs text-slate-500">Kontrollera att poäng och missade frågor stämmer innan du kopierar prompten.</p>
+              <div id="question-columns-container" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-white rounded-lg border border-slate-200"></div>
             </div>
           </div>
 
-          <!-- GDPR Name Key Banner (only shown if GDPR mode is active & students exist) -->
-          <div id="gdpr-key-box" class="hidden mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-            <div class="font-semibold flex items-center gap-1.5 mb-1">
-              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-              GDPR-kodnyckel (stannar endast i din webbläsare):
-            </div>
-            <div id="gdpr-key-list" class="font-mono text-[11px] leading-relaxed text-emerald-800"></div>
-          </div>
-
-          <div class="border border-slate-200 rounded-xl overflow-hidden">
-            <div class="max-h-64 overflow-y-auto">
-              <table class="min-w-full divide-y divide-slate-200 text-xs">
-                <thead class="bg-slate-50 sticky top-0 z-10">
-                  <tr>
-                    <th class="px-3 py-2.5 text-left font-semibold text-slate-700">Elev</th>
-                    <th class="px-3 py-2.5 text-left font-semibold text-slate-700">Poäng</th>
-                    <th class="px-3 py-2.5 text-left font-semibold text-slate-700">Spår</th>
-                    <th class="px-3 py-2.5 text-left font-semibold text-slate-700">Missade frågor</th>
-                  </tr>
-                </thead>
-                <tbody id="verification-table-body" class="divide-y divide-slate-100 bg-white">
-                  <tr>
-                    <td colspan="4" class="px-4 py-8 text-center text-slate-400">
-                      Ladda upp en Excel-fil i Steg 3 eller klicka på <strong>"Ladda exempel (3.9 Funktioner)"</strong> högst upp.
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- STEP 4: Generated AI Prompt Output -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-xs font-bold flex items-center justify-center">4</span>
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Färdig AI-prompt</h2>
-                <p class="text-xs text-slate-500">Kopiera och klistra in i Gemini, ChatGPT eller Claude.</p>
-              </div>
+          <!-- Verification Summary Table -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-slate-700">Verifiering av elever &amp; prioriterade områden</span>
+              <span id="student-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0 elever</span>
             </div>
 
-            <button id="btn-copy-prompt" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-              </svg>
-              Kopiera prompt
-            </button>
-          </div>
-
-          <!-- Prompt Mode Tabs -->
-          <div class="flex flex-wrap border-b border-slate-200 mb-3 gap-4">
-            <button type="button" id="tab-full-prompt" class="pb-2 text-xs font-semibold border-b-2 border-indigo-600 text-indigo-600 cursor-pointer">
-              Komplett prompt (Koppling + PDF-samling)
-            </button>
-            <button type="button" id="tab-mapping-only" class="pb-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 cursor-pointer">
-              Endast Steg 1 (Koppla provfrågor)
-            </button>
-            <button type="button" id="tab-pdf-generator" class="pb-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 cursor-pointer flex items-center gap-1.5">
-              <span>Direkt PDF-samling (1 PDF / elev)</span>
-              <span class="px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 border border-teal-200 text-[10px]">ZIP</span>
-            </button>
-          </div>
-
-          <!-- Prompt Preview Box (Tabs 1 & 2) -->
-          <div id="prompt-output-wrapper">
-            <div class="relative">
-              <textarea id="generated-prompt-output" readonly rows="18" class="w-full rounded-xl bg-slate-900 text-slate-100 p-4 text-xs font-mono leading-relaxed focus:outline-none border border-slate-800"></textarea>
-            </div>
-            <p class="text-[11px] text-slate-400 mt-2">
-              Tips: Prompten instruerar AI:n att skapa en <strong>samling individuella PDF-filer (1 A4-sida per elev)</strong>. Du kan även byta till fliken <strong>"Direkt PDF-samling"</strong> för att ladda ned en ZIP med alla elevers PDF:er direkt här.
-            </p>
-          </div>
-
-          <!-- Direct PDF Collection Generator Panel (Tab 3) -->
-          <div id="pdf-generator-wrapper" class="hidden space-y-4">
-            <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200 text-xs text-teal-900">
-              <p class="font-semibold">Skapa en samling PDF-filer (1 A4-sida per elev) lokalt i webbläsaren</p>
-              <p class="text-teal-800 mt-0.5">
-                Koppla varje provfråga till ett moment och resurser nedan (eller klistra in AI:ns verifieringstabell) så byggs en ZIP-fil med <code>Traningsplan_[Elevnamn].pdf</code> – redo för Google Classroom.
-              </p>
+            <!-- GDPR Key Banner -->
+            <div id="gdpr-key-box" class="hidden mb-2.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+              <div class="font-semibold mb-0.5">GDPR-kodnyckel (endast synlig här):</div>
+              <div id="gdpr-key-list" class="font-mono text-[11px] leading-relaxed text-emerald-800 break-words"></div>
             </div>
 
-            <!-- Paste AI Table Helper -->
-            <details class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-              <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none">
-                Klistra in verifieringstabell från AI (valfritt)
-              </summary>
-              <div class="mt-2.5 space-y-2">
-                <textarea id="ai-table-paste-input" rows="4" placeholder="Klistra in tabellen från AI:n här, t.ex.:
-1a | 3.3 Beskrivsättet f(x) grafiskt | App 3.3 på Google Classroom; Läroboken s. 112
-1b | 3.3 Beskrivsättet f(x) grafiskt | App 3.3 på Google Classroom" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
-                <button type="button" id="btn-parse-ai-table" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium cursor-pointer">
-                  Fyll i tabellen nedan från inklistrad text
-                </button>
-              </div>
-            </details>
-
-            <!-- Editable Question -> Skill -> Resource Mapping Table -->
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-semibold text-slate-700">Frågekoppling (separera flera resurser med <code>;</code> eller radbrytning)</span>
-                <button type="button" id="btn-sync-mapping-rows" class="text-[11px] font-medium text-indigo-600 hover:underline cursor-pointer">
-                  Synka med Excel-frågor
-                </button>
-              </div>
-              <div class="border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto">
+            <div class="w-full border border-slate-200 rounded-xl overflow-hidden">
+              <div class="w-full max-h-72 overflow-x-auto overflow-y-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-xs">
                   <thead class="bg-slate-50 sticky top-0 z-10">
                     <tr>
-                      <th class="px-2.5 py-2 text-left font-semibold text-slate-700 w-16">Fråga</th>
-                      <th class="px-2.5 py-2 text-left font-semibold text-slate-700">Moment / Färdighet</th>
-                      <th class="px-2.5 py-2 text-left font-semibold text-slate-700">Resurser (t.ex. App 3.1; AB 4)</th>
+                      <th class="px-3 py-2 text-left font-semibold text-slate-700">Elev</th>
+                      <th class="px-3 py-2 text-left font-semibold text-slate-700">Poäng</th>
+                      <th class="px-3 py-2 text-left font-semibold text-slate-700">Missade frågor</th>
+                      <th class="px-3 py-2 text-left font-semibold text-slate-700">Prioriterade områden</th>
                     </tr>
                   </thead>
-                  <tbody id="question-mapping-tbody" class="divide-y divide-slate-100 bg-white">
+                  <tbody id="verification-table-body" class="divide-y divide-slate-100 bg-white">
                     <tr>
-                      <td colspan="3" class="px-3 py-4 text-center text-slate-400">
-                        Ladda upp en Excel-fil (eller ladda exemplet) för att se provets frågor här.
+                      <td colspan="4" class="px-4 py-8 text-center text-slate-400">
+                        Ladda upp en Excel-fil ovan eller klicka på <strong>"Ladda exempel (3.9 Funktioner)"</strong> högst upp.
                       </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             </div>
+          </div>
+        </div>
 
-            <!-- Single-Page Preview & Export Controls -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-              <div class="flex items-center gap-2">
-                <select id="select-preview-student" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
-                  <option value="">Förhandsgranska elev...</option>
-                </select>
-                <button type="button" id="btn-download-single-pdf" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer">
-                  Ladda ned vald (1 PDF)
-                </button>
-              </div>
-
-              <button type="button" id="btn-download-zip-pdfs" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                Ladda ned ZIP-samling (1 PDF / elev)
-              </button>
+        <!-- 2B. Koppla provfrågor till resurser -->
+        <div class="lg:col-span-6 min-w-0 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">2B. Frågekoppling (Fråga &rarr; Område/Resurs)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Koppla varje provfråga till ett moment från Steg 1B. Sparas automatiskt per prov.</p>
             </div>
+            <button type="button" id="btn-auto-match-keywords" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              Auto-koppla med nyckelord
+            </button>
+          </div>
 
-            <!-- Live 1-Page A4 Preview Card -->
-            <div id="single-page-preview-card" class="rounded-xl border border-slate-300 bg-white p-4 shadow-inner text-xs space-y-2 max-h-64 overflow-y-auto">
-              <p class="text-slate-400 text-center py-4">Välj en elev ovan för att förhandsgranska deras 1-sidiga träningsplan.</p>
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="max-h-[430px] overflow-y-auto">
+              <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50 sticky top-0 z-10">
+                  <tr>
+                    <th class="px-3 py-2.5 text-left font-semibold text-slate-700 w-20">Fråga</th>
+                    <th class="px-3 py-2.5 text-left font-semibold text-slate-700">Tilldelat moment &amp; resurser (från Steg 1B)</th>
+                  </tr>
+                </thead>
+                <tbody id="question-mapping-tbody" class="divide-y divide-slate-100 bg-white">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
             </div>
           </div>
-        </section>
-
+          <p class="text-[11px] text-slate-400">
+            Tips: Om två frågor hör till samma moment (t.ex. 7a och 7b) slås de ihop snyggt till <code class="bg-slate-100 px-1 py-0.5 rounded">Momentnamn (Fråga 7a, 7b)</code> och sorteras efter din resurslista.
+          </p>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- STEG 3: Förhandsgranska & Ladda ned samlad PDF (1 sida/elev)        -->
+    <!-- =================================================================== -->
+    <section class="space-y-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-xs font-bold flex items-center justify-center shadow-2xs">3</span>
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Steg 3: Förhandsgranska &amp; Ladda ned samlad PDF (1 sida/elev)</h2>
+          <p class="text-xs text-slate-500">Stega igenom varje elevs A4-sida och ladda ned hela klassen i en samlad PDF-fil.</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+        <!-- Preview Navigation & Primary Combined PDF Button -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-prev-student" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1 cursor-pointer">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              Föregående
+            </button>
+            <select id="select-preview-student" class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm font-medium bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[250px]">
+              <option value="">Inga elever inlästa ännu...</option>
+            </select>
+            <button type="button" id="btn-next-student" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1 cursor-pointer">
+              Nästa
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <span id="preview-page-counter" class="text-xs font-medium text-slate-500 ml-1"></span>
+          </div>
+
+          <button type="button" id="btn-download-combined-pdf" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2.5 cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span id="btn-download-combined-label">Ladda ned samlad PDF (1 sida/elev)</span>
+          </button>
+        </div>
+
+        <!-- Live A4 Page Preview Sheet -->
+        <div class="bg-slate-100/90 rounded-2xl p-4 sm:p-8 flex justify-center overflow-x-auto border border-slate-200/80">
+          <div id="a4-preview-sheet" class="w-full max-w-[680px] min-h-[880px] bg-white rounded-lg shadow-md border border-slate-200 p-8 sm:p-11 flex flex-col justify-between text-slate-800">
+            <div id="a4-preview-body" class="space-y-4">
+              <div class="text-center py-24 text-slate-400 text-sm">
+                Ladda upp elevresultat i Steg 2A eller klicka på <strong>"Ladda exempel (3.9 Funktioner)"</strong> för att förhandsgranska A4-sidan här.
+              </div>
+            </div>
+            <div id="a4-preview-footer" class="pt-6 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Individuell träningsplan</span>
+              <span>Sida 1 av 1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center text-xs text-slate-400">
+    All bearbetning av PDF-filer, Excel-resultat och PDF-generering sker lokalt i din webbläsare. Ingen elevdata skickas till någon server.
+  </footer>
+
   <script>
-// ... existing code ... -->
-      scoringMode: '1-is-correct',
-      parsedStudents: [],
-      questionMappings: {}, // { [qLabel]: { skill: string, resources: string } }
-      activeTab: 'full', // 'full' | 'mapping' | 'pdf'
+    // =========================================================================
+    // CONSTANTS & APPLICATION STATE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      SETTINGS: 'tp_pdf_gen_settings_v1',
+      PRESETS: 'tp_pdf_gen_presets_v1',
+      MAPPINGS: 'tp_pdf_gen_mappings_v1',
     };
 
-    // --- DOM References ---
-// ... existing code ... -->
-      state.parsedStudents = students;
-      syncQuestionMappingRows();
-      updatePreviewStudentDropdown();
-      renderVerificationTable();
-      generatePrompt();
+    const STANDARD_ENRICHMENT_TEXT =
+      'Se veckoplaneringen för sidnummer och uppgifter i läroboken att arbeta med för varje område, och/eller arbeta med C- och A-nivåuppgifter på Kunskapsmatrisen.';
+
+    const DEFAULT_CHECKIN = [
+      '☐ Jag har arbetat igenom alla områden ovan.',
+      '☐ Jag känner mig säker på dessa moment.',
+      '☐ Jag är redo för en ny avstämning.',
+    ].join('\n');
+
+    const EXAMPLE_TEST_TEXT = `3.9 Funktioner övningsprov (Godkänt 7/13)
+
+1a. I figuren visas grafen till funktionen y = f(x). Bestäm f(2) med hjälp av grafen.
+1b. Lös ekvationen f(x) = 2 med hjälp av grafen.
+2a. Låt f(x) = 15 - 4x och beräkna f(2).
+2b. Lös ekvationen f(x) = 11.
+3. Den linjära funktionen y = 2x + 3 är given. Fyll i de tomma rutorna i värdetabellen.
+4a. En moped kostar 100 kr i fast avgift och 20 kr per timme. Skriv en funktion y kr efter x timmar.
+4b. Hur mycket kostade mopeden att hyra under 5 timmar?
+4c. Hur många timmar kan man hyra mopeden för 360 kr?
+5. Para ihop rätt funktion med rätt graf (linjär, kvadratisk, exponentiell).
+6a. Formeln y = 40 000 * 0,74^x beskriver bilens värde y kr x år efter köpet. Hur mycket betalade Tage?
+6b. Hur stor är värdeminskningen i procent per år?
+7a. Formeln y = 160 000 * 0,85^x. Beräkna bilens värde efter 20 år.
+7b. När är bilen värd 48 000 kr?`;
+
+    const EXAMPLE_RESOURCES = `3.0 Koordinatsystem
+- App 3.0 Koordinatsystem på Google Classroom
+
+3.1 Tolka grafer
+- App 3.1 Tolka grafer på Google Classroom
+
+3.2 Proportionalitet
+- App 3.2 Proportionalitet på Google Classroom
+
+3.3 Beskrivsättet f(x) grafiskt
+- App 3.3 Beskrivsättet f(x) grafiskt
+- Arbetsblad: Avläsa f(x) i graf
+
+3.4 Beskrivsättet f(x) algebraiskt
+- App 3.4 Beskrivsättet f(x) algebraiskt
+- Arbetsblad: Beräkna funktionsvärde och lösa f(x) = a
+
+3.5 Funktioner ord problem
+- App 3.5 Funktioner ord problem
+- Läroboken s. 118, uppgift 3110–3118
+
+3.6 Blandade uppgifter
+- App 3.6 Blandade uppgifter (para ihop graf och funktion)
+
+3.7 Förändringsfaktorer & upprepande förändringar
+- App 3.7 Förändringsfaktorer & upprepande förändringar
+- Delta Math: Förändringsfaktor
+
+3.8 Exponentiella funktioner
+- App 3.8 Exponentiella funktioner
+- Läroboken s. 128, uppgift 3130–3138`;
+
+    const EXAMPLE_STUDENTS = [
+      { name: 'Egon Stoltz', score: 9, maxScore: 13, missed: ['2b', '4c', '6b', '7b'], isFullScore: false },
+      { name: 'Alva Lindqvist', score: 13, maxScore: 13, missed: [], isFullScore: true },
+      { name: 'Liam Bergström', score: 12, maxScore: 13, missed: ['5'], isFullScore: false },
+      { name: 'Maja Ekström', score: 7, maxScore: 13, missed: ['1b', '3', '4a', '4c', '6a', '7a'], isFullScore: false },
+      { name: 'Noah Sjöberg', score: 10, maxScore: 13, missed: ['1a', '2a', '7b'], isFullScore: false },
+    ];
+
+    const state = {
+      workbook: null,
+      sheetNames: [],
+      currentSheetName: '',
+      rawRows: [],
+      headerRowIndex: 0,
+      subHeaderRowIndex: -1,
+      headers: [],
+      nameColIndex: 0,
+      totalColIndex: -1,
+      maxScore: null,
+      questionColIndices: [],
+      scoringMode: '1-is-correct',
+      students: [],
+      questionMappings: {}, // { "1": 0, "2": 1, ... } index into parsed resource blocks
+      includeStandardEnrichment: true,
+      previewStudentIdx: 0,
+    };
+
+    // Configure PDF.js worker if loaded
+    try {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    } catch (err) {
+      console.warn('PDF.js worker initialization warning:', err);
     }
 
-    // --- Question-to-Skill/Resource Mapping Table & 1-Page-Per-Student PDF Collection ---
-    function syncQuestionMappingRows() {
-      const tbody = document.getElementById('question-mapping-tbody');
-      const selectPreview = document.getElementById('select-preview-student');
-      if (!tbody) return;
+    // =========================================================================
+    // UTILITY FUNCTIONS
+    // =========================================================================
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2800);
+    }
 
-      const headers = state.mergedHeaders;
-      const qLabels = state.questionColIndices.map((idx) => String(headers[idx] ?? `Fråga ${idx + 1}`).trim());
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function colIndexToLetter(index) {
+      let temp = index + 1;
+      let letter = '';
+      while (temp > 0) {
+        const rem = (temp - 1) % 26;
+        letter = String.fromCharCode(65 + rem) + letter;
+        temp = Math.floor((temp - 1) / 26);
+      }
+      return letter;
+    }
+
+    function sanitizeFilename(str) {
+      return String(str || 'Traningsplaner')
+        .replace(/[\\/:*?"<>|]+/g, '')
+        .replace(/\s+/g, '_')
+        .replace(/^_+|_+$/g, '');
+    }
+
+    // =========================================================================
+    // RESOURCE LIST PARSER (BLOCKS IN TOP-TO-BOTTOM PRIORITY ORDER)
+    // =========================================================================
+    function parseResourceBlocks(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return [];
+
+      const lines = text.split(/\r?\n/);
+      const blocks = [];
+      let current = null;
+
+      lines.forEach((rawLine) => {
+        const line = rawLine.trim();
+        if (!line) {
+          if (current) {
+            blocks.push(current);
+            current = null;
+          }
+          return;
+        }
+
+        const isBullet = /^[-*•☐]\s+/.test(line);
+        if (isBullet) {
+          const cleanItem = line.replace(/^[-*•☐]\s+/, '').trim();
+          if (!current) {
+            current = { title: cleanItem, resources: [cleanItem] };
+          } else {
+            current.resources.push(cleanItem);
+          }
+        } else if (!current) {
+          current = { title: line, resources: [] };
+        } else if (current.resources.length === 0) {
+          // Single-line list mode (each non-bullet line is its own skill block)
+          blocks.push(current);
+          current = { title: line, resources: [] };
+        } else {
+          // Starts a new block after previous block's bullets
+          blocks.push(current);
+          current = { title: line, resources: [] };
+        }
+      });
+
+      if (current) blocks.push(current);
+
+      return blocks.map((b, idx) => ({
+        index: idx,
+        title: b.title,
+        resources: b.resources.length > 0 ? b.resources : [b.title],
+      }));
+    }
+
+    function updateParsedBlocksBadge() {
+      const blocks = parseResourceBlocks(document.getElementById('resources-textarea').value);
+      document.getElementById('parsed-blocks-badge').textContent = `${blocks.length} moment tolkade`;
+    }
+
+    // =========================================================================
+    // SETTINGS, ENRICHMENT TOGGLE & PRESETS (LOCAL STORAGE)
+    // =========================================================================
+    function updateStandardEnrichmentUI() {
+      const btn = document.getElementById('btn-toggle-standard-enrichment');
+      const icon = document.getElementById('standard-enrichment-icon');
+      const hint = document.getElementById('standard-enrichment-hint');
+
+      btn.setAttribute('aria-pressed', state.includeStandardEnrichment ? 'true' : 'false');
+      if (state.includeStandardEnrichment) {
+        btn.className =
+          'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer shrink-0';
+        icon.textContent = '✓';
+        hint.textContent = 'Inkluderar standardtext: "Se veckoplaneringen för sidnummer..."';
+        hint.className = 'text-[11px] text-indigo-600 mt-1 truncate';
+      } else {
+        btn.className =
+          'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition cursor-pointer shrink-0';
+        icon.textContent = '+';
+        hint.textContent = 'Standardtext avmarkerad (klicka på knappen ovan för att inkludera)';
+        hint.className = 'text-[11px] text-slate-400 mt-1 truncate';
+      }
+    }
+
+    function getEffectiveEnrichmentLines() {
+      const lines = [];
+      if (state.includeStandardEnrichment) {
+        lines.push(STANDARD_ENRICHMENT_TEXT);
+      }
+      const custom = document.getElementById('setting-enrichment').value.trim();
+      if (custom) {
+        custom.split(/\r?\n/).forEach((l) => {
+          const trimmed = l.trim();
+          if (trimmed) lines.push(trimmed);
+        });
+      }
+      return lines;
+    }
+
+    function saveSettings() {
+      const data = {
+        chapterTitle: document.getElementById('setting-chapter-title').value,
+        enrichment: document.getElementById('setting-enrichment').value,
+        includeStandardEnrichment: state.includeStandardEnrichment,
+        checkin: document.getElementById('setting-checkin').value,
+        resources: document.getElementById('resources-textarea').value,
+        gdprMode: document.getElementById('toggle-gdpr-mode').checked,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(data));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (!raw) {
+          updateStandardEnrichmentUI();
+          return;
+        }
+        const data = JSON.parse(raw);
+        if (typeof data.chapterTitle === 'string') {
+          document.getElementById('setting-chapter-title').value = data.chapterTitle;
+        }
+        if (typeof data.enrichment === 'string') {
+          document.getElementById('setting-enrichment').value = data.enrichment;
+        }
+        if (typeof data.includeStandardEnrichment === 'boolean') {
+          state.includeStandardEnrichment = data.includeStandardEnrichment;
+        }
+        if (typeof data.checkin === 'string' && data.checkin.trim()) {
+          document.getElementById('setting-checkin').value = data.checkin;
+        }
+        if (typeof data.resources === 'string' && data.resources.trim()) {
+          document.getElementById('resources-textarea').value = data.resources;
+        }
+        if (typeof data.gdprMode === 'boolean') {
+          document.getElementById('toggle-gdpr-mode').checked = data.gdprMode;
+        }
+      } catch (e) {
+        console.warn('Could not load saved settings:', e);
+      }
+      updateStandardEnrichmentUI();
+      updateParsedBlocksBadge();
+    }
+
+    function getSavedPresets() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.PRESETS) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function renderPresetDropdown(selectedKey = '') {
+      const presets = getSavedPresets();
+      const select = document.getElementById('resource-preset-select');
+      const deleteBtn = document.getElementById('btn-delete-preset');
+      select.innerHTML = '<option value="">Sparade listor...</option>';
+
+      Object.keys(presets).forEach((name) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        if (name === selectedKey) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      if (selectedKey && presets[selectedKey]) {
+        deleteBtn.classList.remove('hidden');
+      } else {
+        deleteBtn.classList.add('hidden');
+      }
+    }
+
+    function saveQuestionMappingsToStorage() {
+      const chapterKey = (document.getElementById('setting-chapter-title').value || 'default').trim().toLowerCase();
+      try {
+        const all = JSON.parse(localStorage.getItem(STORAGE_KEYS.MAPPINGS) || '{}');
+        all[chapterKey] = state.questionMappings;
+        localStorage.setItem(STORAGE_KEYS.MAPPINGS, JSON.stringify(all));
+      } catch (e) {
+        // Ignore
+      }
+    }
+
+    function loadQuestionMappingsFromStorage() {
+      const chapterKey = (document.getElementById('setting-chapter-title').value || 'default').trim().toLowerCase();
+      try {
+        const all = JSON.parse(localStorage.getItem(STORAGE_KEYS.MAPPINGS) || '{}');
+        if (all[chapterKey]) {
+          state.questionMappings = { ...all[chapterKey] };
+        }
+      } catch (e) {
+        // Ignore
+      }
+    }
+
+    // =========================================================================
+    // PDF UPLOAD, TITLE AUTO-EXTRACTION & TEXT PARSING
+    // =========================================================================
+    function cleanExtractedTitle(rawTitle) {
+      if (!rawTitle) return '';
+      return rawTitle
+        .replace(/\.pdf$/i, '')
+        .replace(/[_]+/g, ' ')
+        .replace(/\(\d+\)\s*$/, '')
+        .replace(/\s*[-–—]?\s*\b(övningsprov|diagnosprov|diagnos|slutprov|delprov|kapitelprov|prov|bedömningsanvisningar|facit)\b.*$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function extractTitleFromPdfData(firstPageText, fileName) {
+      const lines = String(firstPageText || '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length >= 3 && l.length <= 80);
+
+      for (const line of lines.slice(0, 12)) {
+        if (/^(namn|klass|datum|poäng|godkänt|sida\s+\d)/i.test(line)) continue;
+        if (/^\d+[\.,]\d+\s+[A-Za-zÅÄÖåäö]/.test(line)) {
+          const cleaned = cleanExtractedTitle(line);
+          if (cleaned.length >= 3) return cleaned;
+        }
+        if (/\b(övningsprov|diagnos|kapitelprov|prov)\b/i.test(line)) {
+          const cleaned = cleanExtractedTitle(line);
+          if (cleaned.length >= 3) return cleaned;
+        }
+      }
+
+      return cleanExtractedTitle(fileName);
+    }
+
+    function setPdfFeedback(type, message) {
+      const banner = document.getElementById('pdf-feedback-banner');
+      banner.classList.remove(
+        'hidden',
+        'bg-indigo-50',
+        'text-indigo-700',
+        'border-indigo-200',
+        'bg-emerald-50',
+        'text-emerald-700',
+        'border-emerald-200',
+        'bg-amber-50',
+        'text-amber-800',
+        'border-amber-200'
+      );
+      if (type === 'loading') {
+        banner.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+      } else if (type === 'success') {
+        banner.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+      } else {
+        banner.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      }
+      banner.textContent = message;
+    }
+
+    async function handlePdfUpload(file) {
+      if (!file) return;
+
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      if (!isPdf) {
+        setPdfFeedback('warning', 'Välj en giltig PDF-fil (.pdf).');
+        return;
+      }
+
+      document.getElementById('pdf-dropzone-title').textContent = file.name;
+      setPdfFeedback('loading', `Läser PDF "${file.name}"...`);
+
+      // Immediately set title from filename as baseline
+      const titleInput = document.getElementById('setting-chapter-title');
+      const filenameTitle = cleanExtractedTitle(file.name);
+      if (filenameTitle) {
+        titleInput.value = filenameTitle;
+      }
+
+      try {
+        if (!window.pdfjsLib) {
+          throw new Error('PDF.js kunde inte laddas.');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        let pdf;
+        try {
+          pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        } catch (workerErr) {
+          // Fallback for sandboxed iframes where cross-origin Web Workers are blocked
+          pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true }).promise;
+        }
+
+        let fullText = '';
+        let firstPageText = '';
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const content = await page.getTextContent();
+          const pageLines = [];
+          let lastY = null;
+          let lineBuf = [];
+
+          content.items.forEach((item) => {
+            const y = item.transform ? Math.round(item.transform[5]) : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 6) {
+              pageLines.push(lineBuf.join(' ').trim());
+              lineBuf = [];
+            }
+            lineBuf.push(item.str);
+            lastY = y;
+          });
+          if (lineBuf.length > 0) {
+            pageLines.push(lineBuf.join(' ').trim());
+          }
+
+          const joinedPage = pageLines.filter(Boolean).join('\n');
+          if (pageNum === 1) firstPageText = joinedPage;
+          fullText += (pageNum > 1 ? `\n\n--- Sida ${pageNum} ---\n` : '') + joinedPage;
+        }
+
+        const cleanedText = fullText.trim();
+        const detectedTitle = extractTitleFromPdfData(firstPageText, file.name);
+        if (detectedTitle) {
+          titleInput.value = detectedTitle;
+        }
+        saveSettings();
+        loadQuestionMappingsFromStorage();
+
+        const badge = document.getElementById('pdf-status-badge');
+        badge.textContent = `${pdf.numPages} sidor`;
+        badge.classList.remove('hidden');
+
+        if (cleanedText.length < 20) {
+          setPdfFeedback(
+            'warning',
+            `PDF laddad (${pdf.numPages} sidor), men ingen markerbar text hittades (troligen en inskannad bild-PDF). Rubrik satt till "${titleInput.value}".`
+          );
+          document.getElementById('pdf-text-details').open = true;
+        } else {
+          document.getElementById('test-content-textarea').value = cleanedText;
+          document.getElementById('test-char-count').textContent = `${cleanedText.length} tecken`;
+          setPdfFeedback(
+            'success',
+            `Extraherade ${pdf.numPages} sidor från "${file.name}" • Rubrik: "${titleInput.value}"`
+          );
+          autoMatchQuestionsByKeywords(false);
+        }
+
+        refreshAllViews();
+        showToast('Prov-PDF inläst!');
+      } catch (err) {
+        console.error('PDF parsing error:', err);
+        saveSettings();
+        setPdfFeedback(
+          'warning',
+          `Rubrik hämtad från filnamn ("${titleInput.value}"), men textextraktion misslyckades. Klistra in provfrågorna manuellt nedan vid behov.`
+        );
+        document.getElementById('pdf-text-details').open = true;
+        refreshAllViews();
+      }
+    }
+
+    // =========================================================================
+    // KUNSKAPSMATRISEN EXCEL PARSER (2-ROW HEADERS, TOT SCORE, EXCLUDE NIVÅ)
+    // =========================================================================
+    function isIgnoredSummaryHeader(label) {
+      const s = String(label || '').trim().toLowerCase();
+      if (!s) return false;
+      return (
+        s.includes('nivå') ||
+        s.includes('medelvärde') ||
+        s === 'grundläggande nivå' ||
+        s === 'medelnivå' ||
+        s === 'avancerad nivå'
+      );
+    }
+
+    function isTotalHeader(label) {
+      const s = String(label || '').trim().toLowerCase();
+      return s === 'tot' || s === 'total' || s === 'totalt' || s === 'summa' || s === 'poäng';
+    }
+
+    function isQuestionHeader(label) {
+      const s = String(label || '').trim();
+      if (!s || isIgnoredSummaryHeader(s) || isTotalHeader(s)) return false;
+      // Exclude ability sub-headers like G (p), M (p), A (r)
+      if (/^[GMA]\s*\([a-zåäö]+\)$/i.test(s)) return false;
+      // Match actual question numbers/labels: 1, 2, 7a, 7b, U1, Q3, 1.a, etc.
+      return /^(?:[UuQqFf]\s*)?\d+(?:[\.,]?\d+)?\s*[a-zA-Z]?$/.test(s);
+    }
+
+    function isAbilityCodeRow(row) {
+      if (!Array.isArray(row)) return false;
+      const nonEmpty = row.map((c) => String(c ?? '').trim()).filter(Boolean);
+      if (nonEmpty.length < 3) return false;
+      const abilityHits = nonEmpty.filter((c) => /^[GMA]\s*\([a-zåäö]+\)$/i.test(c)).length;
+      const hasNamnOrTot = nonEmpty.some((c) => /^(namn|elev|tot|total|totalt)/i.test(c));
+      return abilityHits >= 2 || (abilityHits >= 1 && hasNamnOrTot);
+    }
+
+    function handleExcelUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          state.workbook = workbook;
+          state.sheetNames = workbook.SheetNames;
+
+          const badge = document.getElementById('excel-file-badge');
+          badge.textContent = file.name;
+          badge.classList.remove('hidden');
+          document.getElementById('excel-dropzone-title').textContent = file.name;
+          document.getElementById('excel-dropzone-subtitle').textContent = 'Klicka eller släpp en ny fil för att byta';
+
+          const sheetSelect = document.getElementById('select-sheet');
+          sheetSelect.innerHTML = '';
+          state.sheetNames.forEach((name) => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            sheetSelect.appendChild(opt);
+          });
+
+          loadSheet(state.sheetNames[0]);
+          showToast('Excel-resultat inlästa!');
+        } catch (err) {
+          console.error('Excel read error:', err);
+          showToast('Kunde inte läsa Excel-filen.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function loadSheet(sheetName) {
+      state.currentSheetName = sheetName;
+      const sheet = state.workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      state.rawRows = rows;
+
+      // Auto-detect question header row
+      let detectedHeaderIdx = 0;
+      let bestScore = -1;
+
+      for (let r = 0; r < Math.min(rows.length, 15); r++) {
+        const row = rows[r] || [];
+        const qCount = row.filter((c) => isQuestionHeader(c)).length;
+        const hasUppgift = row.some((c) => /^uppgift$/i.test(String(c ?? '').trim()));
+        const score = qCount * 3 + (hasUppgift ? 5 : 0);
+        if (score > bestScore && qCount >= 2) {
+          bestScore = score;
+          detectedHeaderIdx = r;
+        }
+      }
+
+      const headerSelect = document.getElementById('select-header-row');
+      headerSelect.innerHTML = '';
+      for (let r = 0; r < Math.min(rows.length, 15); r++) {
+        const preview = (rows[r] || [])
+          .map((c) => String(c ?? '').trim())
+          .filter(Boolean)
+          .slice(0, 6)
+          .join(' | ');
+        const opt = document.createElement('option');
+        opt.value = r;
+        opt.textContent = `Rad ${r + 1}${preview ? `: ${preview}` : ' (tom)'}`;
+        if (r === detectedHeaderIdx) opt.selected = true;
+        headerSelect.appendChild(opt);
+      }
+
+      document.getElementById('column-mapper-panel').classList.remove('hidden');
+      setHeaderRow(detectedHeaderIdx);
+    }
+
+    function setHeaderRow(rowIndex) {
+      state.headerRowIndex = Number(rowIndex);
+      const primaryRow = state.rawRows[state.headerRowIndex] || [];
+      const nextRow = state.rawRows[state.headerRowIndex + 1] || [];
+      const hasSubHeader = isAbilityCodeRow(nextRow);
+      state.subHeaderRowIndex = hasSubHeader ? state.headerRowIndex + 1 : -1;
+
+      const maxCols = Math.max(primaryRow.length, hasSubHeader ? nextRow.length : 0);
+      const mergedHeaders = [];
+
+      for (let c = 0; c < maxCols; c++) {
+        const topVal = String(primaryRow[c] ?? '').trim();
+        const subVal = hasSubHeader ? String(nextRow[c] ?? '').trim() : '';
+
+        if (isQuestionHeader(topVal)) {
+          mergedHeaders.push(topVal);
+        } else if (subVal && !/^[GMA]\s*\([a-zåäö]+\)$/i.test(subVal)) {
+          mergedHeaders.push(subVal);
+        } else if (topVal && !/^uppgift$/i.test(topVal)) {
+          mergedHeaders.push(topVal);
+        } else if (subVal) {
+          mergedHeaders.push(subVal);
+        } else {
+          mergedHeaders.push(`Kolumn ${colIndexToLetter(c)}`);
+        }
+      }
+
+      state.headers = mergedHeaders;
+
+      // Populate Name Column & Total Column selectors
+      const nameSelect = document.getElementById('select-name-col');
+      const totalSelect = document.getElementById('select-total-col');
+      nameSelect.innerHTML = '';
+      totalSelect.innerHTML = '';
+
+      let detectedNameCol = 0;
+      let detectedTotalCol = -1;
+      const detectedQuestionCols = [];
+
+      mergedHeaders.forEach((h, idx) => {
+        const lower = h.toLowerCase();
+
+        const nameOpt = document.createElement('option');
+        nameOpt.value = idx;
+        nameOpt.textContent = `${colIndexToLetter(idx)}: ${h}`;
+        nameSelect.appendChild(nameOpt);
+
+        if (!isIgnoredSummaryHeader(h)) {
+          const totOpt = document.createElement('option');
+          totOpt.value = idx;
+          totOpt.textContent = `${colIndexToLetter(idx)}: ${h}`;
+          totalSelect.appendChild(totOpt);
+        }
+
+        if (lower.includes('namn') || lower.includes('elev')) {
+          detectedNameCol = idx;
+        } else if (isTotalHeader(h)) {
+          detectedTotalCol = idx;
+        } else if (!isIgnoredSummaryHeader(h) && isQuestionHeader(h)) {
+          detectedQuestionCols.push(idx);
+        }
+      });
+
+      if (detectedTotalCol === -1 && totalSelect.options.length > 0) {
+        detectedTotalCol = Number(totalSelect.options[0].value);
+      }
+
+      state.nameColIndex = detectedNameCol;
+      state.totalColIndex = detectedTotalCol;
+      state.questionColIndices = detectedQuestionCols;
+
+      nameSelect.value = detectedNameCol;
+      totalSelect.value = detectedTotalCol;
+
+      // Read max score directly from Excel (Max/Maxpoäng row in Tot column, or scorable question count)
+      state.maxScore = detectMaxScoreFromExcel();
+
+      document.getElementById('column-mapper-panel').classList.remove('hidden');
+      renderQuestionColumnCheckboxes();
+      parseStudentsFromExcel();
+    }
+
+    function detectMaxScoreFromExcel() {
+      const qIndices = state.questionColIndices;
+      // 1. Check if there is an explicit Max / Maxpoäng row in the sheet
+      for (let r = 0; r < state.rawRows.length; r++) {
+        const row = state.rawRows[r] || [];
+        const label = String(row[state.nameColIndex] ?? '').trim().toLowerCase();
+        if (label === 'max' || label === 'maxpoäng' || label === 'max poäng') {
+          if (state.totalColIndex >= 0) {
+            const totMax = parseNumericCell(row[state.totalColIndex]);
+            if (totMax !== null && totMax > 0) return totMax;
+          }
+          // Otherwise sum question max values from that Max row
+          let rowSum = 0;
+          qIndices.forEach((colIdx) => {
+            const v = parseNumericCell(row[colIdx]);
+            if (v !== null && v > 0) rowSum += v;
+          });
+          if (rowSum > 0) return rowSum;
+        }
+      }
+      // 2. Otherwise default to the count of scorable question columns in the Excel sheet
+      return qIndices.length > 0 ? qIndices.length : 0;
+    }
+
+    function renderQuestionColumnCheckboxes() {
+      const container = document.getElementById('question-columns-container');
+      container.innerHTML = '';
+
+      state.headers.forEach((h, idx) => {
+        if (idx === state.nameColIndex || idx === state.totalColIndex) return;
+        if (isIgnoredSummaryHeader(h)) return;
+
+        const isChecked = state.questionColIndices.includes(idx);
+        const label = document.createElement('label');
+        label.className = `inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-mono border cursor-pointer select-none transition ${
+          isChecked
+            ? 'bg-indigo-50 border-indigo-300 text-indigo-800 font-semibold'
+            : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+        }`;
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = isChecked;
+        cb.className = 'sr-only';
+        cb.addEventListener('change', () => {
+          if (cb.checked) {
+            if (!state.questionColIndices.includes(idx)) {
+              state.questionColIndices.push(idx);
+              state.questionColIndices.sort((a, b) => a - b);
+            }
+          } else {
+            state.questionColIndices = state.questionColIndices.filter((i) => i !== idx);
+          }
+          state.maxScore = detectMaxScoreFromExcel();
+          renderQuestionColumnCheckboxes();
+          parseStudentsFromExcel();
+        });
+
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(h));
+        container.appendChild(label);
+      });
+
+      document.getElementById('selected-q-count').textContent = state.questionColIndices.length;
+    }
+
+    function isPlaceholderDash(val) {
+      const s = String(val ?? '').trim();
+      return s === '' || s === '-' || s === '–' || s === '—';
+    }
+
+    function parseNumericCell(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+      const s = String(val ?? '').trim().replace(',', '.');
+      if (isPlaceholderDash(s)) return null;
+      // Handle strings like "6 / 10" or "6p"
+      const match = s.match(/^(-?\d+(?:\.\d+)?)/);
+      return match ? parseFloat(match[1]) : null;
+    }
+
+    function parseStudentsFromExcel() {
+      if (!state.rawRows || state.rawRows.length === 0) return;
+
+      const startRow =
+        state.subHeaderRowIndex > state.headerRowIndex
+          ? state.subHeaderRowIndex + 1
+          : state.headerRowIndex + 1;
+
+      const qIndices = state.questionColIndices;
+      const maxScore = detectMaxScoreFromExcel();
+      state.maxScore = maxScore;
+      const students = [];
+
+      for (let r = startRow; r < state.rawRows.length; r++) {
+        const row = state.rawRows[r] || [];
+        const rawName = String(row[state.nameColIndex] ?? '').trim();
+        if (!rawName) continue;
+
+        const lowerName = rawName.toLowerCase();
+        // Ignore Kunskapsmatrisen summary/average/max rows
+        if (
+          lowerName.includes('medelvärde') ||
+          lowerName.includes('klassens') ||
+          lowerName === 'max' ||
+          lowerName === 'maxpoäng' ||
+          lowerName === 'max poäng' ||
+          lowerName === 'summa'
+        ) {
+          continue;
+        }
+
+        // Check if student has any valid question cells (ignore rows with only "-" / "–" / empty)
+        let validCellCount = 0;
+        const missed = [];
+
+        qIndices.forEach((colIdx) => {
+          const cellVal = row[colIdx];
+          if (isPlaceholderDash(cellVal)) return;
+          const num = parseNumericCell(cellVal);
+          if (num === null) return;
+
+          validCellCount++;
+          const qLabel = state.headers[colIdx] || `${colIdx + 1}`;
+          if (state.scoringMode === '1-is-correct') {
+            if (num <= 0) {
+              missed.push(qLabel);
+            }
+          } else {
+            if (num !== 0) {
+              missed.push(qLabel);
+            }
+          }
+        });
+
+        // Always read student's total score directly from the Excel sheet's Tot/Total column
+        let totScore = null;
+        if (state.totalColIndex >= 0) {
+          totScore = parseNumericCell(row[state.totalColIndex]);
+        }
+
+        if (validCellCount === 0 && totScore === null) {
+          continue;
+        }
+
+        const finalScore = totScore !== null ? totScore : 0;
+        const isFullScore = maxScore > 0 ? finalScore >= maxScore && missed.length === 0 : missed.length === 0;
+
+        students.push({
+          name: rawName,
+          score: finalScore,
+          maxScore: maxScore,
+          missed,
+          isFullScore,
+        });
+      }
+
+      state.students = students;
+      state.previewStudentIdx = 0;
+
+      const totColHeader =
+        state.totalColIndex >= 0 && state.headers[state.totalColIndex]
+          ? state.headers[state.totalColIndex]
+          : 'Tot';
+      document.getElementById('detected-summary-pill').textContent =
+        `${qIndices.length} frågor • Max ${maxScore}p`;
+      document.getElementById('excel-total-source-badge').textContent =
+        `Läses från Excel (${totColHeader} / ${maxScore}p)`;
+
+      // Auto-match any newly detected questions if unmapped
+      autoMatchQuestionsByKeywords(false);
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // QUESTION -> SKILL/RESOURCE MAPPING & PRIORITY ORDERING
+    // =========================================================================
+    function getActiveQuestionLabels() {
+      if (state.questionColIndices.length > 0 && state.headers.length > 0) {
+        return state.questionColIndices.map((idx) => state.headers[idx]);
+      }
+      // Collect from loaded students (e.g. Example dataset)
+      const set = new Set();
+      state.students.forEach((s) => s.missed.forEach((q) => set.add(q)));
+      if (set.size > 0) {
+        return Array.from(set).sort((a, b) =>
+          a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+        );
+      }
+      return [];
+    }
+
+    function extractQuestionContextFromTestText(qLabel) {
+      const text = document.getElementById('test-content-textarea').value || '';
+      if (!text.trim()) return '';
+      const escaped = qLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(?:^|\\n)\\s*${escaped}[\\.:\\)]\\s*([^\\n]+(?:\\n(?![\\d]+[a-zA-Z]?[\\.:\\)]).+)*)`, 'i');
+      const match = text.match(regex);
+      return match ? match[1] : '';
+    }
+
+    function autoMatchQuestionsByKeywords(notify = true) {
+      const blocks = parseResourceBlocks(document.getElementById('resources-textarea').value);
+      const qLabels = getActiveQuestionLabels();
+      if (blocks.length === 0 || qLabels.length === 0) return;
+
+      const stopWords = new Set([
+        'och', 'att', 'med', 'för', 'den', 'det', 'som', 'har', 'till', 'av', 'på', 'en', 'ett',
+        'hur', 'vad', 'när', 'svar', 'beräkna', 'bestäm', 'lös', 'skriv', 'hjälp', 'app', 'google',
+        'classroom', 'arbetsblad', 'läroboken', 'uppgift', 'delta', 'math', 'av'
+      ]);
+
+      const blockKeywords = blocks.map((b) => {
+        const combined = `${b.title} ${b.resources.join(' ')}`.toLowerCase();
+        const tokens = combined
+          .replace(/[^\p{L}\p{N}\s\(\)]/gu, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length >= 3 && !stopWords.has(w));
+        return { index: b.index, tokens: new Set(tokens) };
+      });
+
+      let matchedCount = 0;
+      qLabels.forEach((qLabel, qIdx) => {
+        const qContext = extractQuestionContextFromTestText(qLabel).toLowerCase();
+        if (qContext) {
+          const qTokens = qContext
+            .replace(/[^\p{L}\p{N}\s\(\)]/gu, ' ')
+            .split(/\s+/)
+            .filter((w) => w.length >= 3 && !stopWords.has(w));
+
+          let bestIdx = -1;
+          let bestOverlap = 0;
+          blockKeywords.forEach((bk) => {
+            let overlap = 0;
+            qTokens.forEach((t) => {
+              if (bk.tokens.has(t)) overlap++;
+            });
+            if (overlap > bestOverlap) {
+              bestOverlap = overlap;
+              bestIdx = bk.index;
+            }
+          });
+
+          if (bestIdx >= 0 && bestOverlap >= 1) {
+            state.questionMappings[qLabel] = bestIdx;
+            matchedCount++;
+            return;
+          }
+        }
+
+        // Fallback if still unmapped: proportional progression across resource list
+        if (state.questionMappings[qLabel] === undefined || state.questionMappings[qLabel] >= blocks.length) {
+          const propIdx = Math.min(
+            blocks.length - 1,
+            Math.floor((qIdx / Math.max(1, qLabels.length)) * blocks.length)
+          );
+          state.questionMappings[qLabel] = propIdx;
+        }
+      });
+
+      saveQuestionMappingsToStorage();
+      renderQuestionMappingTable();
+      renderVerificationTable();
+      renderA4Preview();
+      if (notify) {
+        showToast(
+          matchedCount > 0
+            ? `Auto-kopplade ${matchedCount} frågor utifrån provtext & resurslista!`
+            : 'Kopplade frågor i progression efter din resurslista.'
+        );
+      }
+    }
+
+    function renderQuestionMappingTable() {
+      const tbody = document.getElementById('question-mapping-tbody');
+      const blocks = parseResourceBlocks(document.getElementById('resources-textarea').value);
+      const qLabels = getActiveQuestionLabels();
 
       if (qLabels.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="3" class="px-3 py-4 text-center text-slate-400">
-              Ladda upp en Excel-fil (eller ladda exemplet) för att se provets frågor här.
+            <td colspan="2" class="px-4 py-8 text-center text-slate-400">
+              Ladda upp en Excel-fil i Steg 2A för att se provets frågor här.
             </td>
           </tr>`;
-        if (selectPreview) selectPreview.innerHTML = '<option value="">Förhandsgranska elev...</option>';
         return;
       }
 
-      const resourceLines = els.resourcesTextarea.value
-        .split('\n')
+      tbody.innerHTML = '';
+      qLabels.forEach((qLabel, qIdx) => {
+        if (state.questionMappings[qLabel] === undefined && blocks.length > 0) {
+          state.questionMappings[qLabel] = Math.min(
+            blocks.length - 1,
+            Math.floor((qIdx / Math.max(1, qLabels.length)) * blocks.length)
+          );
+        }
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80';
+
+        const tdQ = document.createElement('td');
+        tdQ.className = 'px-3 py-2 font-mono font-semibold text-slate-800 whitespace-nowrap';
+        tdQ.textContent = `Fråga ${qLabel}`;
+
+        const tdSelect = document.createElement('td');
+        tdSelect.className = 'px-3 py-1.5';
+
+        if (blocks.length === 0) {
+          tdSelect.innerHTML = `<span class="text-slate-400 italic">Fyll i din resurslista i Steg 1B först...</span>`;
+        } else {
+          const select = document.createElement('select');
+          select.className =
+            'w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+
+          blocks.forEach((b) => {
+            const opt = document.createElement('option');
+            opt.value = b.index;
+            opt.textContent = `${b.index + 1}. ${b.title}`;
+            if (Number(state.questionMappings[qLabel]) === b.index) {
+              opt.selected = true;
+            }
+            select.appendChild(opt);
+          });
+
+          select.addEventListener('change', () => {
+            state.questionMappings[qLabel] = Number(select.value);
+            saveQuestionMappingsToStorage();
+            renderVerificationTable();
+            renderA4Preview();
+          });
+
+          tdSelect.appendChild(select);
+        }
+
+        tr.appendChild(tdQ);
+        tr.appendChild(tdSelect);
+        tbody.appendChild(tr);
+      });
+    }
+
+    /**
+     * Builds the ordered list of missed skill blocks for a student,
+     * sorted strictly by the top-to-bottom order of the App/Resource List.
+     */
+    function getPrioritizedSkillsForStudent(student) {
+      const blocks = parseResourceBlocks(document.getElementById('resources-textarea').value);
+      if (!student || student.isFullScore || student.missed.length === 0) {
+        return [];
+      }
+
+      if (blocks.length === 0) {
+        return student.missed.map((q) => ({
+          blockIndex: 999,
+          title: `Fråga ${q}`,
+          questions: [q],
+          resources: [`Repetera uppgift ${q}`],
+        }));
+      }
+
+      const grouped = new Map();
+      student.missed.forEach((qLabel) => {
+        const mappedIdx = Number(state.questionMappings[qLabel] ?? 0);
+        const block = blocks[mappedIdx] || blocks[0];
+        if (!grouped.has(block.index)) {
+          grouped.set(block.index, {
+            blockIndex: block.index,
+            title: block.title,
+            questions: [],
+            resources: block.resources,
+          });
+        }
+        grouped.get(block.index).questions.push(qLabel);
+      });
+
+      // Sort in ascending order of blockIndex (= top-to-bottom order in Steg 1B)
+      return Array.from(grouped.values()).sort((a, b) => a.blockIndex - b.blockIndex);
+    }
+
+    // =========================================================================
+    // VERIFICATION TABLE, GDPR DISPLAY & PREVIEW SELECTOR
+    // =========================================================================
+    function getDisplayStudentName(student, index) {
+      const gdpr = document.getElementById('toggle-gdpr-mode').checked;
+      return gdpr ? `Elev ${index + 1}` : student.name;
+    }
+
+    function renderVerificationTable() {
+      const tbody = document.getElementById('verification-table-body');
+      const countBadge = document.getElementById('student-count-badge');
+      const gdprBox = document.getElementById('gdpr-key-box');
+      const gdprList = document.getElementById('gdpr-key-list');
+      const gdprMode = document.getElementById('toggle-gdpr-mode').checked;
+
+      countBadge.textContent = `${state.students.length} elever`;
+
+      if (state.students.length === 0) {
+        gdprBox.classList.add('hidden');
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="px-4 py-8 text-center text-slate-400">
+              Ladda upp en Excel-fil ovan eller klicka på <strong>"Ladda exempel (3.9 Funktioner)"</strong> högst upp.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      if (gdprMode) {
+        gdprBox.classList.remove('hidden');
+        gdprList.textContent = state.students
+          .map((s, idx) => `Elev ${idx + 1} = ${s.name}`)
+          .join('  |  ');
+      } else {
+        gdprBox.classList.add('hidden');
+      }
+
+      tbody.innerHTML = '';
+      state.students.forEach((student, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = `hover:bg-slate-50 cursor-pointer transition ${
+          idx === state.previewStudentIdx ? 'bg-indigo-50/60' : ''
+        }`;
+        tr.addEventListener('click', () => {
+          state.previewStudentIdx = idx;
+          renderVerificationTable();
+          renderA4Preview();
+        });
+
+        const displayName = getDisplayStudentName(student, idx);
+        const skills = getPrioritizedSkillsForStudent(student);
+        const skillSummary = student.isFullScore
+          ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Full pott &rarr; Fördjupning</span>'
+          : skills.map((sk) => escapeHtml(sk.title)).join(', ');
+
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(displayName)}</td>
+          <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${student.score}/${student.maxScore}</td>
+          <td class="px-3 py-2 font-mono text-slate-600">${
+            student.missed.length > 0 ? escapeHtml(student.missed.join(', ')) : '—'
+          }</td>
+          <td class="px-3 py-2 text-slate-600">${skillSummary}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPreviewStudentDropdown() {
+      const select = document.getElementById('select-preview-student');
+      const counter = document.getElementById('preview-page-counter');
+      const downloadLabel = document.getElementById('btn-download-combined-label');
+
+      select.innerHTML = '';
+      if (state.students.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Inga elever inlästa ännu...';
+        select.appendChild(opt);
+        counter.textContent = '';
+        downloadLabel.textContent = 'Ladda ned samlad PDF (1 sida/elev)';
+        return;
+      }
+
+      state.students.forEach((student, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        const name = getDisplayStudentName(student, idx);
+        opt.textContent = `${idx + 1}. ${name} (${student.score}/${student.maxScore})`;
+        if (idx === state.previewStudentIdx) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      counter.textContent = `Sida ${state.previewStudentIdx + 1} av ${state.students.length}`;
+      downloadLabel.textContent = `Ladda ned samlad PDF (${state.students.length} sidor / 1 sida per elev)`;
+    }
+
+    // =========================================================================
+    // LIVE A4 PREVIEW RENDERER
+    // =========================================================================
+    function renderA4Preview() {
+      renderPreviewStudentDropdown();
+
+      const bodyEl = document.getElementById('a4-preview-body');
+      const footerEl = document.getElementById('a4-preview-footer');
+
+      if (state.students.length === 0) {
+        bodyEl.innerHTML = `
+          <div class="text-center py-24 text-slate-400 text-sm">
+            Ladda upp elevresultat i Steg 2A eller klicka på <strong>"Ladda exempel (3.9 Funktioner)"</strong> för att förhandsgranska A4-sidan här.
+          </div>`;
+        footerEl.innerHTML = `<span>Individuell träningsplan</span><span>Sida 1 av 1</span>`;
+        return;
+      }
+
+      const idx = Math.max(0, Math.min(state.previewStudentIdx, state.students.length - 1));
+      state.previewStudentIdx = idx;
+      const student = state.students[idx];
+      const studentName = getDisplayStudentName(student, idx);
+      const chapterTitle = document.getElementById('setting-chapter-title').value.trim() || 'Träningsplan';
+      const enrichmentLines = getEffectiveEnrichmentLines();
+      const checkinLines = document
+        .getElementById('setting-checkin')
+        .value.split(/\r?\n/)
         .map((l) => l.trim())
         .filter(Boolean);
 
-      tbody.innerHTML = qLabels
-        .map((qLabel, i) => {
-          if (!state.questionMappings[qLabel]) {
-            const guessedSkill = resourceLines[Math.min(i, Math.max(0, resourceLines.length - 1))] || `Moment för fråga ${qLabel}`;
-            state.questionMappings[qLabel] = {
-              skill: guessedSkill,
-              resources: guessedSkill,
-            };
-          }
-          const entry = state.questionMappings[qLabel];
-          return `
-            <tr>
-              <td class="px-2.5 py-1.5 font-mono font-semibold text-slate-800">${qLabel}</td>
-              <td class="px-2.5 py-1.5">
-                <input type="text" data-q="${qLabel}" data-field="skill" value="${entry.skill.replace(/"/g, '&quot;')}" class="w-full rounded border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-teal-500" />
-              </td>
-              <td class="px-2.5 py-1.5">
-                <input type="text" data-q="${qLabel}" data-field="resources" value="${entry.resources.replace(/"/g, '&quot;')}" class="w-full rounded border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-teal-500" />
-              </td>
-            </tr>`;
-        })
-        .join('');
+      const prioritizedSkills = getPrioritizedSkillsForStudent(student);
 
-      tbody.querySelectorAll('input').forEach((inp) => {
-        inp.addEventListener('input', (e) => {
-          const q = e.target.getAttribute('data-q');
-          const field = e.target.getAttribute('data-field');
-          if (!state.questionMappings[q]) state.questionMappings[q] = { skill: '', resources: '' };
-          state.questionMappings[q][field] = e.target.value;
-          renderSinglePagePreview();
+      let html = `
+        <div class="border-b-2 border-slate-800 pb-3 flex items-baseline justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Individuell träningsplan</p>
+            <h3 class="text-xl font-bold text-slate-900 mt-0.5">${escapeHtml(chapterTitle)}</h3>
+            <h4 class="text-base font-semibold text-slate-700 mt-0.5">${escapeHtml(studentName)}</h4>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-semibold">
+              Resultat: ${student.score}/${student.maxScore}
+            </span>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 leading-relaxed">
+          <strong>Instruktion:</strong> Arbeta från toppen och nedåt. Börja alltid med den första rutan som inte är avklarad.
+        </p>
+      `;
+
+      if (student.isFullScore) {
+        html += `
+          <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+            <h5 class="text-sm font-bold text-emerald-900">Fördjupning (Alla rätt på diagnosen!)</h5>
+            ${
+              enrichmentLines.length > 0
+                ? `<ul class="space-y-1.5 text-xs text-slate-800">
+                    ${enrichmentLines
+                      .map((line) => {
+                        const clean = line.replace(/^☐\s*/, '');
+                        return `<li class="flex items-start gap-2"><span class="font-mono text-slate-500 mt-0.5">☐</span><span>${escapeHtml(clean)}</span></li>`;
+                      })
+                      .join('')}
+                  </ul>`
+                : `<p class="text-xs text-slate-600">Fortsätt med fördjupningsuppgifter enligt veckoplaneringen.</p>`
+            }
+          </div>
+        `;
+      } else {
+        html += `<div class="space-y-3.5">`;
+        prioritizedSkills.forEach((skill) => {
+          const qTag =
+            skill.questions.length === 1
+              ? `(Fråga ${skill.questions[0]})`
+              : `(Fråga ${skill.questions.join(', ')})`;
+
+          html += `
+            <div class="space-y-1.5">
+              <h5 class="text-sm font-bold text-slate-900">${escapeHtml(skill.title)} <span class="font-normal text-slate-500 text-xs">${escapeHtml(qTag)}</span></h5>
+              <ul class="space-y-1 pl-1 text-xs text-slate-700">
+                ${skill.resources
+                  .map((res) => {
+                    const clean = res.replace(/^☐\s*/, '');
+                    return `<li class="flex items-start gap-2"><span class="font-mono text-slate-400">☐</span><span>${escapeHtml(clean)}</span></li>`;
+                  })
+                  .join('')}
+              </ul>
+            </div>
+          `;
         });
+        html += `</div>`;
+
+        if (enrichmentLines.length > 0) {
+          const enrichmentHeader =
+            student.missed.length === 1 ? 'När du är klar:' : 'Om du blir klar med allt ovan:';
+          html += `
+            <div class="pt-3 border-t border-slate-200 space-y-1.5">
+              <h5 class="text-xs font-bold uppercase tracking-wide text-slate-700">${enrichmentHeader}</h5>
+              <ul class="space-y-1 pl-1 text-xs text-slate-700">
+                ${enrichmentLines
+                  .map((line) => {
+                    const clean = line.replace(/^☐\s*/, '');
+                    return `<li class="flex items-start gap-2"><span class="font-mono text-slate-400">☐</span><span>${escapeHtml(clean)}</span></li>`;
+                  })
+                  .join('')}
+              </ul>
+            </div>
+          `;
+        }
+      }
+
+      if (checkinLines.length > 0) {
+        html += `
+          <div class="pt-3 border-t border-slate-200 space-y-1.5">
+            <h5 class="text-xs font-bold uppercase tracking-wide text-slate-700">Avstämning</h5>
+            <ul class="space-y-1 pl-1 text-xs text-slate-700">
+              ${checkinLines
+                .map((line) => {
+                  const clean = line.replace(/^☐\s*/, '');
+                  return `<li class="flex items-start gap-2"><span class="font-mono text-slate-400">☐</span><span>${escapeHtml(clean)}</span></li>`;
+                })
+                .join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      bodyEl.innerHTML = html;
+      footerEl.innerHTML = `
+        <span>${escapeHtml(chapterTitle)} &bull; ${escapeHtml(studentName)}</span>
+        <span>Sida ${idx + 1} av ${state.students.length} (1 sida/elev)</span>
+      `;
+    }
+
+    // =========================================================================
+    // SINGLE COMBINED MULTI-PAGE A4 PDF GENERATOR (1 PAGE PER STUDENT)
+    // =========================================================================
+    function drawCheckboxItem(doc, text, x, y, maxWidth, fontSize, lineHeight) {
+      const boxSize = 3.1;
+      doc.setDrawColor(100, 116, 139);
+      doc.setLineWidth(0.32);
+      doc.rect(x, y - boxSize + 0.4, boxSize, boxSize);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(fontSize);
+      doc.setTextColor(30, 41, 59);
+      const wrapped = doc.splitTextToSize(text, maxWidth - 6);
+      doc.text(wrapped, x + 5.5, y);
+      return y + wrapped.length * lineHeight;
+    }
+
+    function renderStudentToPdfPage(doc, student, idx) {
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const marginX = 18;
+      const maxWidth = pageWidth - marginX * 2;
+
+      const studentName = getDisplayStudentName(student, idx);
+      const chapterTitle = document.getElementById('setting-chapter-title').value.trim() || 'Träningsplan';
+      const enrichmentLines = getEffectiveEnrichmentLines();
+      const checkinLines = document
+        .getElementById('setting-checkin')
+        .value.split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const prioritizedSkills = getPrioritizedSkillsForStudent(student);
+
+      // Adaptive vertical density so every student always fits cleanly on 1 single A4 page
+      const totalItemsCount =
+        prioritizedSkills.reduce((acc, s) => acc + 1 + s.resources.length, 0) +
+        enrichmentLines.length +
+        checkinLines.length;
+
+      const isCompact = totalItemsCount > 18;
+      const isUltraCompact = totalItemsCount > 26;
+      const bodyFontSize = isUltraCompact ? 8.8 : isCompact ? 9.5 : 10.2;
+      const headingFontSize = isUltraCompact ? 9.8 : isCompact ? 10.5 : 11.2;
+      const lineHeight = isUltraCompact ? 3.9 : isCompact ? 4.4 : 5.0;
+      const blockGap = isUltraCompact ? 2.4 : isCompact ? 3.2 : 4.4;
+
+      let y = 18;
+
+      // Top Header
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(79, 70, 229);
+      doc.text('INDIVIDUELL TRÄNINGSPLAN', marginX, y);
+      y += 6.5;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(17);
+      doc.setTextColor(15, 23, 42);
+      const titleLines = doc.splitTextToSize(chapterTitle, maxWidth - 38);
+      doc.text(titleLines, marginX, y);
+
+      // Score Pill on Top Right
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Resultat: ${student.score}/${student.maxScore}`, pageWidth - marginX, y, { align: 'right' });
+
+      y += titleLines.length * 6.5;
+
+      // Student Name
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.setTextColor(51, 65, 85);
+      doc.text(studentName, marginX, y);
+      y += 4;
+
+      // Divider line
+      doc.setDrawColor(30, 41, 59);
+      doc.setLineWidth(0.5);
+      doc.line(marginX, y, pageWidth - marginX, y);
+      y += 6;
+
+      // Instruction Box
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.3);
+      const instrText = 'Instruktion: Arbeta från toppen och nedåt. Börja alltid med den första rutan som inte är avklarad.';
+      const instrLines = doc.splitTextToSize(instrText, maxWidth - 6);
+      const instrBoxH = instrLines.length * 4.5 + 4.5;
+      doc.roundedRect(marginX, y - 3.5, maxWidth, instrBoxH, 2, 2, 'FD');
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.2);
+      doc.setTextColor(71, 85, 105);
+      doc.text(instrLines, marginX + 3, y + 0.8);
+      y += instrBoxH + 3.5;
+
+      // Body: Either Full-Score Enrichment Track or Prioritized Missed Skills
+      if (student.isFullScore) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(headingFontSize);
+        doc.setTextColor(6, 95, 70);
+        doc.text('Fördjupning (Alla rätt på diagnosen!)', marginX, y);
+        y += lineHeight + 1.5;
+
+        const items =
+          enrichmentLines.length > 0
+            ? enrichmentLines
+            : ['Fortsätt med fördjupningsuppgifter enligt veckoplaneringen.'];
+
+        items.forEach((line) => {
+          const clean = line.replace(/^☐\s*/, '');
+          y = drawCheckboxItem(doc, clean, marginX + 1, y, maxWidth - 2, bodyFontSize, lineHeight);
+          y += 1.2;
+        });
+        y += blockGap;
+      } else {
+        prioritizedSkills.forEach((skill) => {
+          const qTag =
+            skill.questions.length === 1
+              ? `(Fråga ${skill.questions[0]})`
+              : `(Fråga ${skill.questions.join(', ')})`;
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(headingFontSize);
+          doc.setTextColor(15, 23, 42);
+          const headingLines = doc.splitTextToSize(`${skill.title} ${qTag}`, maxWidth);
+          doc.text(headingLines, marginX, y);
+          y += headingLines.length * lineHeight + 0.8;
+
+          skill.resources.forEach((res) => {
+            const clean = res.replace(/^☐\s*/, '');
+            y = drawCheckboxItem(doc, clean, marginX + 2, y, maxWidth - 3, bodyFontSize, lineHeight);
+            y += 0.8;
+          });
+
+          y += blockGap;
+        });
+
+        // Enrichment section after missed skills
+        if (enrichmentLines.length > 0) {
+          doc.setDrawColor(226, 232, 240);
+          doc.setLineWidth(0.3);
+          doc.line(marginX, y - 1, pageWidth - marginX, y - 1);
+          y += 4;
+
+          const enrichmentHeader =
+            student.missed.length === 1 ? 'När du är klar:' : 'Om du blir klar med allt ovan:';
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(headingFontSize - 0.3);
+          doc.setTextColor(51, 65, 85);
+          doc.text(enrichmentHeader, marginX, y);
+          y += lineHeight + 0.8;
+
+          enrichmentLines.forEach((line) => {
+            const clean = line.replace(/^☐\s*/, '');
+            y = drawCheckboxItem(doc, clean, marginX + 2, y, maxWidth - 3, bodyFontSize, lineHeight);
+            y += 0.8;
+          });
+          y += blockGap;
+        }
+      }
+
+      // Avstämning section
+      if (checkinLines.length > 0) {
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.3);
+        doc.line(marginX, y - 1, pageWidth - marginX, y - 1);
+        y += 4;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(headingFontSize - 0.3);
+        doc.setTextColor(51, 65, 85);
+        doc.text('Avstämning', marginX, y);
+        y += lineHeight + 0.8;
+
+        checkinLines.forEach((line) => {
+          const clean = line.replace(/^☐\s*/, '');
+          y = drawCheckboxItem(doc, clean, marginX + 2, y, maxWidth - 3, bodyFontSize, lineHeight);
+          y += 0.8;
+        });
+      }
+
+      // Page Footer
+      const footerY = pageHeight - 12;
+      doc.setDrawColor(241, 245, 249);
+      doc.setLineWidth(0.3);
+      doc.line(marginX, footerY - 4, pageWidth - marginX, footerY - 4);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`${chapterTitle} • ${studentName}`, marginX, footerY);
+      doc.text(`Sida ${idx + 1} av ${state.students.length}`, pageWidth - marginX, footerY, {
+        align: 'right',
       });
     }
 
-    function updatePreviewStudentDropdown() {
-      const selectPreview = document.getElementById('select-preview-student');
-      if (!selectPreview) return;
-      const isGdpr = document.getElementById('toggle-gdpr-mode').checked;
-      const prevVal = selectPreview.value;
-      selectPreview.innerHTML = '<option value="">Förhandsgranska elev...</option>';
-      state.parsedStudents.forEach((s, idx) => {
-        const opt = document.createElement('option');
-        opt.value = String(idx);
-        opt.textContent = `${isGdpr ? s.anonName : s.realName} (${s.score}/${s.total})`;
-        selectPreview.appendChild(opt);
-      });
-      if (prevVal !== '' && Number(prevVal) < state.parsedStudents.length) {
-        selectPreview.value = prevVal;
-      } else if (state.parsedStudents.length > 0) {
-        selectPreview.value = '0';
+    function downloadCombinedPdf() {
+      if (state.students.length === 0) {
+        showToast('Ladda upp elevresultat i Steg 2A först.');
+        return;
       }
-      renderSinglePagePreview();
-    }
-
-    function getOrderedMissedQuestions(student) {
-      const customPriority = els.priorityOrder.value
-        .split(/[,\s]+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const resourceLines = els.resourcesTextarea.value
-        .split('\n')
-        .map((l) => l.trim().toLowerCase())
-        .filter(Boolean);
-
-      const missed = [...student.missed];
-      if (customPriority.length > 0) {
-        missed.sort((a, b) => {
-          const ia = customPriority.indexOf(a);
-          const ib = customPriority.indexOf(b);
-          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-        });
-      } else if (resourceLines.length > 0) {
-        missed.sort((a, b) => {
-          const skillA = (state.questionMappings[a]?.skill || '').toLowerCase();
-          const skillB = (state.questionMappings[b]?.skill || '').toLowerCase();
-          const idxA = resourceLines.findIndex((line) => skillA.includes(line) || line.includes(skillA));
-          const idxB = resourceLines.findIndex((line) => skillB.includes(line) || line.includes(skillB));
-          return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
-        });
-      }
-      return missed;
-    }
-
-    function renderSinglePagePreview() {
-      const card = document.getElementById('single-page-preview-card');
-      const selectPreview = document.getElementById('select-preview-student');
-      if (!card || !selectPreview) return;
-
-      const idx = selectPreview.value === '' ? -1 : Number(selectPreview.value);
-      if (idx < 0 || !state.parsedStudents[idx]) {
-        card.innerHTML = '<p class="text-slate-400 text-center py-4">Välj en elev ovan för att förhandsgranska deras 1-sidiga träningsplan.</p>';
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF-biblioteket laddades inte korrekt.');
         return;
       }
 
-      const student = state.parsedStudents[idx];
-      const isGdpr = document.getElementById('toggle-gdpr-mode').checked;
-      const displayName = isGdpr ? student.anonName : student.realName;
-      const chapterTitle = document.getElementById('setting-chapter-title').value.trim() || 'Träningsplan';
-      const enrichmentLines = document.getElementById('setting-enrichment').value.split('\n').map((l) => l.trim()).filter(Boolean);
-      const checkinLines = document.getElementById('setting-checkin').value.split('\n').map((l) => l.trim()).filter(Boolean);
-      const orderedMissed = getOrderedMissedQuestions(student);
-
-      let bodyHtml = '';
-      if (orderedMissed.length === 0 || student.score >= student.total) {
-        bodyHtml = `
-          <div class="font-semibold text-emerald-700 mt-2">Fördjupning</div>
-          <ul class="space-y-1 text-slate-700">
-            ${enrichmentLines.map((l) => `<li>${l.startsWith('☐') ? l : '☐ ' + l}</li>`).join('')}
-          </ul>`;
-      } else {
-        const blocks = orderedMissed
-          .map((q) => {
-            const map = state.questionMappings[q] || { skill: `Moment (Fråga ${q})`, resources: 'Se app-listan' };
-            const resList = map.resources
-              .split(/[;\n]+/)
-              .map((r) => r.trim())
-              .filter(Boolean);
-            return `
-              <div class="mt-2">
-                <div class="font-semibold text-slate-800">${map.skill} <span class="text-slate-500 font-normal">(Fråga ${q})</span></div>
-                <ul class="space-y-0.5 text-slate-700 pl-1">
-                  ${resList.map((r) => `<li>${r.startsWith('☐') ? r : '☐ ' + r}</li>`).join('')}
-                </ul>
-              </div>`;
-          })
-          .join('');
-        const extraHeading = orderedMissed.length === 1 ? 'När du är klar:' : 'Om du blir klar med allt ovan:';
-        bodyHtml = `
-          ${blocks}
-          <div class="font-semibold text-slate-800 mt-3">${extraHeading}</div>
-          <ul class="space-y-0.5 text-slate-700 pl-1">
-            ${enrichmentLines.map((l) => `<li>${l.startsWith('☐') ? l : '☐ ' + l}</li>`).join('')}
-          </ul>`;
-      }
-
-      card.innerHTML = `
-        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-          <div>
-            <div class="text-[11px] uppercase tracking-wider text-indigo-600 font-bold">${chapterTitle}</div>
-            <div class="text-sm font-bold text-slate-900">${displayName} <span class="text-xs font-normal text-slate-500">(${student.score}/${student.total} p)</span></div>
-          </div>
-          <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px]">1 A4-sida</span>
-        </div>
-        <p class="text-[11px] italic text-slate-500">Instruktion: Arbeta från toppen och nedåt. Börja alltid med den första rutan som inte är avklarad.</p>
-        ${bodyHtml}
-        <div class="border-t border-slate-200 pt-2 mt-3">
-          <div class="font-semibold text-slate-800">Avstämning</div>
-          <ul class="space-y-0.5 text-slate-700 pl-1">
-            ${checkinLines.map((l) => `<li>${l.startsWith('☐') ? l : '☐ ' + l}</li>`).join('')}
-          </ul>
-        </div>`;
-    }
-
-    // Build a clean, compact 1-page A4 jsPDF document for a single student
-    function buildSingleStudentPdfDoc(student) {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-      const isGdpr = document.getElementById('toggle-gdpr-mode').checked;
-      const displayName = isGdpr ? student.anonName : student.realName;
-      const chapterTitle = document.getElementById('setting-chapter-title').value.trim() || 'Träningsplan';
-      const enrichmentLines = document.getElementById('setting-enrichment').value.split('\n').map((l) => l.trim()).filter(Boolean);
-      const checkinLines = document.getElementById('setting-checkin').value.split('\n').map((l) => l.trim()).filter(Boolean);
-      const orderedMissed = getOrderedMissedQuestions(student);
+      state.students.forEach((student, idx) => {
+        if (idx > 0) {
+          doc.addPage('a4', 'portrait');
+        }
+        renderStudentToPdfPage(doc, student, idx);
+      });
 
-      // Auto-scale spacing slightly if a student missed many questions so everything fits on 1 A4 page
-      const itemCount = orderedMissed.length;
-      const baseFontSize = itemCount >= 7 ? 9.5 : itemCount >= 5 ? 10 : 10.5;
-      const lineStep = itemCount >= 7 ? 4.4 : itemCount >= 5 ? 5.0 : 5.6;
-      const marginX = 18;
-      const maxWidth = 174;
-      let y = 18;
+      const chapterTitle = document.getElementById('setting-chapter-title').value.trim();
+      const fileSlug = sanitizeFilename(chapterTitle || 'Klass');
+      const fileName = `Traningsplaner_${fileSlug}.pdf`;
+      doc.save(fileName);
+      showToast(`Laddade ned ${fileName} (${state.students.length} sidor)!`);
+    }
 
-      // Header
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(15);
-      doc.setTextColor(30, 41, 59);
-      doc.text(chapterTitle, marginX, y);
-      y += 7;
+    // =========================================================================
+    // REFRESH ALL VIEWS
+    // =========================================================================
+    function refreshAllViews() {
+      updateParsedBlocksBadge();
+      renderQuestionMappingTable();
+      renderVerificationTable();
+      renderA4Preview();
+    }
 
-      doc.setFontSize(13);
-      doc.setTextColor(79, 70, 229);
-      doc.text(`${displayName}  (${student.score}/${student.total} p)`, marginX, y);
-      y += 4;
+    // =========================================================================
+    // DROPZONE SETUP (SANDBOXED-IFRAME SAFE)
+    // =========================================================================
+    function setupDropzone(dropzoneId, inputId, onFileSelected) {
+      const dropzone = document.getElementById(dropzoneId);
+      const input = document.getElementById(inputId);
 
-      doc.setDrawColor(203, 213, 225);
-      doc.line(marginX, y, marginX + maxWidth, y);
-      y += 6;
+      input.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          onFileSelected(file);
+        }
+        // Reset so selecting the exact same file again triggers change
+        input.value = '';
+      });
 
-      // Instruction
-      doc.setFont('helvetica', 'italic');
-      doc.setFontSize(9.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text('Instruktion: Arbeta från toppen och nedåt. Börja alltid med den första rutan som inte är avklarad.', marginX, y);
-      y += 8;
-
-      const drawCheckboxLine = (rawText) => {
-        const cleanText = rawText.replace(/^☐\s*/, '');
-        if (y > 276) return; // Strict single-page guard
-        doc.setDrawColor(100, 116, 139);
-        doc.rect(marginX + 1, y - 3.2, 3.4, 3.4);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(baseFontSize);
-        doc.setTextColor(30, 41, 59);
-        const wrapped = doc.splitTextToSize(cleanText, maxWidth - 8);
-        doc.text(wrapped, marginX + 7, y);
-        y += wrapped.length * lineStep;
-      };
-
-      if (orderedMissed.length === 0 || student.score >= student.total) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(5, 150, 105);
-        doc.text('Fördjupning', marginX, y);
-        y += 6;
-        enrichmentLines.forEach(drawCheckboxLine);
-        y += 4;
-      } else {
-        orderedMissed.forEach((q) => {
-          if (y > 265) return;
-          const map = state.questionMappings[q] || { skill: `Moment (Fråga ${q})`, resources: 'Se app-listan' };
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(baseFontSize + 0.5);
-          doc.setTextColor(15, 23, 42);
-          const heading = doc.splitTextToSize(`${map.skill} (Fråga ${q})`, maxWidth);
-          doc.text(heading, marginX, y);
-          y += heading.length * (lineStep - 0.3);
-
-          const resList = map.resources
-            .split(/[;\n]+/)
-            .map((r) => r.trim())
-            .filter(Boolean);
-          resList.forEach(drawCheckboxLine);
-          y += 2.5;
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('dropzone-active');
         });
+      });
 
-        if (y < 268) {
-          y += 2;
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(baseFontSize + 0.5);
-          doc.setTextColor(15, 23, 42);
-          const extraHeading = orderedMissed.length === 1 ? 'När du är klar:' : 'Om du blir klar med allt ovan:';
-          doc.text(extraHeading, marginX, y);
-          y += lineStep;
-          enrichmentLines.forEach(drawCheckboxLine);
+      ['dragleave', 'dragend'].forEach((evtName) => {
+        dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('dropzone-active');
+        });
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('dropzone-active');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) {
+          onFileSelected(file);
         }
-      }
-
-      // Check-in footer pinned neatly near bottom of the single A4 page
-      const footerY = Math.max(y + 6, 252);
-      if (footerY <= 275) {
-        doc.setDrawColor(203, 213, 225);
-        doc.line(marginX, footerY - 4, marginX + maxWidth, footerY - 4);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10.5);
-        doc.setTextColor(15, 23, 42);
-        doc.text('Avstämning', marginX, footerY);
-        y = footerY + 5.5;
-        checkinLines.forEach(drawCheckboxLine);
-      }
-
-      return doc;
+      });
     }
 
-    function sanitizeFileName(name) {
-      return name
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '') || 'Elev';
-    }
-
-    async function downloadZipOfStudentPdfs() {
-      if (state.parsedStudents.length === 0) {
-        showToast('Ladda upp elevresultat i Steg 3 först.');
-        return;
-      }
-      if (!window.jspdf || !window.JSZip) {
-        showToast('PDF/ZIP-biblioteken laddades inte. Kontrollera internetanslutningen.');
-        return;
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        window.lucide.createIcons();
       }
 
-      const zip = new JSZip();
-      const isGdpr = document.getElementById('toggle-gdpr-mode').checked;
-      const chapterSlug = sanitizeFileName(document.getElementById('setting-chapter-title').value.trim() || 'Traningsplaner');
-
-      state.parsedStudents.forEach((student) => {
-        const displayName = isGdpr ? student.anonName : student.realName;
-        const pdfDoc = buildSingleStudentPdfDoc(student);
-        const pdfArrayBuffer = pdfDoc.output('arraybuffer');
-        zip.file(`Traningsplan_${sanitizeFileName(displayName)}.pdf`, pdfArrayBuffer);
+      // Prevent browser from opening dropped files outside dropzones
+      ['dragover', 'drop'].forEach((evt) => {
+        window.addEventListener(evt, (e) => e.preventDefault(), false);
+        document.addEventListener(evt, (e) => e.preventDefault(), false);
       });
 
-      const blob = await zip.generateAsync({ type: 'blob' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${chapterSlug}_1_PDF_per_elev.zip`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`Laddade ned ZIP med ${state.parsedStudents.length} st 1-sidiga PDF-filer!`);
-    }
+      loadSettings();
+      renderPresetDropdown();
 
-    // --- Render Verification Table ---
-    function renderVerificationTable() {
-      const isGdpr = document.getElementById('toggle-gdpr-mode').checked;
-      const students = state.parsedStudents;
-      els.studentCountBadge.textContent = `${students.length} ${students.length === 1 ? 'elev' : 'elever'}`;
+      // Setup Sandboxed-Iframe Safe Dropzones
+      setupDropzone('pdf-dropzone', 'pdf-file-input', handlePdfUpload);
+      setupDropzone('excel-dropzone', 'excel-file-input', handleExcelUpload);
 
-      if (isGdpr && students.length > 0) {
-        els.gdprKeyBox.classList.remove('hidden');
-        els.gdprKeyList.textContent = students.map((s) => `${s.anonName} = ${s.realName}`).join('  |  ');
-      } else {
-        els.gdprKeyBox.classList.add('hidden');
-      }
-
-      if (students.length === 0) {
-        els.verificationTableBody.innerHTML = `
-          <tr>
-            <td colspan="4" class="px-4 py-8 text-center text-slate-400">
-              Ladda upp en Excel-fil i Steg 3 eller klicka på <strong>"Ladda exempel (3.9 Funktioner)"</strong> högst upp.
-            </td>
-          </tr>`;
-        return;
-      }
-
-      els.verificationTableBody.innerHTML = students
-        .map((s) => {
-          const displayName = isGdpr ? s.anonName : s.realName;
-          const isFullScore = s.missed.length === 0 || s.score >= s.total;
-          const trackBadge = isFullScore
-            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Fördjupning</span>'
-            : s.missed.length === 1
-            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">1 fel + Fördjupning</span>'
-            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">Träningsplan</span>';
-
-          return `
-            <tr class="hover:bg-slate-50/80">
-              <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">${displayName}</td>
-              <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${s.score}/${s.total}</td>
-              <td class="px-3 py-2 whitespace-nowrap">${trackBadge}</td>
-              <td class="px-3 py-2 font-mono text-slate-600">${s.missed.length ? s.missed.join(', ') : 'Inga (alla rätt)'}</td>
-            </tr>`;
-        })
-        .join('');
-    }
-
-    // --- Generate AI Prompt ---
-    function generatePrompt() {
-      const chapterTitle = document.getElementById('setting-chapter-title').value.trim() || 'Träningsplan';
-      const enrichmentText = document.getElementById('setting-enrichment').value.trim();
-      const checkinText = document.getElementById('setting-checkin').value.trim();
-      const verificationGate = document.getElementById('toggle-verification-gate').checked;
-      const isGdpr = document.getElementById('toggle-gdpr-mode').checked;
-
-      const testText = els.testContentTextarea.value.trim() || '[Klistra in provets uppgifter här]';
-      const resourcesText = els.resourcesTextarea.value.trim() || '[Klistra in dina appar och resurser här]';
-      const customPriority = els.priorityOrder.value.trim();
-
-      const priorityInstruction = customPriority
-        ? `Arbeta igenom felaktiga frågor i denna specifika ordning: ${customPriority}`
-        : `Arbeta igenom elevens felaktiga frågor i SAMMA ordning uppifrån och ned som momenten/apparna är listade under "APPAR, MOMENT & RESURSER" ovan (tidigare moment i listan ska tränas före senare moment).`;
-
-      if (state.activeTab === 'mapping') {
-        els.generatedPromptOutput.value = `Du är en erfaren matematiklärare. Analysera provuppgifterna nedan och koppla varje uppgift/delfråga till rätt moment och resurs från min lista.
-
-PROVETS UPPGIFTER (${chapterTitle}):
-${testText}
-
-APPAR, MOMENT & RESURSER (i rekommenderad inlärningsordning):
-${resourcesText}
-
-UPPGIFT:
-Skapa en verifieringstabell med kolumnerna:
-Fråga | Moment / Färdighet | Rekommenderade resurser (från listan ovan)
-
-Stanna efter tabellen och invänta mitt godkännande innan du går vidare.`;
-        return;
-      }
-
-      const studentLines = state.parsedStudents.length
-        ? state.parsedStudents
-            .map((s) => {
-              const name = isGdpr ? s.anonName : s.realName;
-              const missedStr = s.missed.length ? s.missed.join(', ') : 'INGA (Alla rätt -> endast Fördjupning)';
-              return `- ${name} | Poäng: ${s.score}/${s.total} | Missade frågor: ${missedStr}`;
-            })
-            .join('\n')
-        : '- [Inga elevresultat inlästa ännu – ladda upp Excel-filen i Steg 3]';
-
-      const gateInstruction = verificationGate
-        ? `STEG 1 – VERIFIERING (GÖR DETTA FÖRST):
-1. Koppla varje fråga i provet till rätt moment och resurs från listan nedan.
-2. Visa en verifieringstabell: Fråga | Moment | Tilldelad resurs
-3. STOPP OCH VÄNTA: Skapa INTE träningsplanerna eller PDF-filer förrän jag har godkänt att kopplingen mellan frågor och resurser stämmer.
-
-STEG 2 – NÄR JAG HAR GODKÄNT TABELLEN:`
-        : `STEG 1 – GENERERA TRÄNINGSPLANER DIREKT:`;
-
-      els.generatedPromptOutput.value = `Du ska skapa individuella, utskriftsvänliga träningsplaner för mina elever baserat på deras provresultat på "${chapterTitle}".
-
-PROVETS UPPGIFTER:
-${testText}
-
-APPAR, MOMENT & RESURSER:
-${resourcesText}
-
-FÄRDIGRÄKNADE ELEVRESULTAT (redan verifierade från Kunskapsmatrisen):
-${studentLines}
-
-PRIORITERINGSORDNING:
-${priorityInstruction}
-
-SPECIALREGLER:
-- Elever med alla rätt (inga missade frågor) ska INTE få någon vanlig träningsplan, utan endast rubriken "Fördjupning" följt av fördjupningsuppgifterna nedan.
-- Elever med endast 1 fel får sin träningsuppgift först och därefter avsnittet "När du är klar:".
-- Elever med 2 eller fler fel får sina träningsuppgifter i prioriteringsordning och därefter avsnittet "Om du blir klar med allt ovan:".
-
-UTDATAFORMAT – SAMLING AV SEPARATA 1-SIDIGA PDF-FILER:
-- Skapa en **samling av individuella PDF-filer – en separat PDF-fil per elev** (t.ex. \`Traningsplan_[Elevnamn].pdf\`), paketerade för nedladdning (t.ex. som en ZIP-fil eller individuella nedladdningslänkar).
-- **VIKTIGT – EXAKT 1 A4-SIDA PER ELEV:** Varje elevs träningsplan MÅSTE rymmas på **exakt en (1) A4-sida** utan sidbrytning till sida 2. Anpassa typsnittsstorlek (t.ex. 9.5–10.5 pt), marginaler och radavstånd så att hela planen inklusive "Avstämning" får plats snyggt på en enda sida.
-
-${gateInstruction}
-Generera samlingen av individuella PDF-filer (1 A4-sida per elev) med exakt detta innehåll och struktur på varje elevs sida:
-
-# ${chapterTitle}
-## [Elevnamn]
-Instruktion: Arbeta från toppen och nedåt. Börja alltid med den första rutan som inte är avklarad.
-
-[Momentnamn] (Fråga X)
-☐ Resurs 1
-☐ Resurs 2
-
-[Nästa moment] (Fråga Y)
-☐ Resurs 1
-
-Om du blir klar med allt ovan:
-${enrichmentText}
-
-Avstämning
-${checkinText}`;
-    }
-
-    // --- Event Listeners & Initialization ---
-    setupDropzone(els.pdfDropzone, els.pdfInput, handlePdfFile, 'border-indigo-500');
-    setupDropzone(els.excelDropzone, els.excelFileInput, handleExcelFile, 'border-teal-500');
-
-    els.testContentTextarea.addEventListener('input', () => {
-      els.testCharCount.textContent = `${els.testContentTextarea.value.length} tecken`;
-      generatePrompt();
-    });
-
-    els.resourcesTextarea.addEventListener('input', generatePrompt);
-    els.priorityOrder.addEventListener('input', generatePrompt);
-
-    document.getElementById('setting-chapter-title').addEventListener('input', generatePrompt);
-    document.getElementById('setting-enrichment').addEventListener('input', generatePrompt);
-    document.getElementById('setting-checkin').addEventListener('input', generatePrompt);
-    document.getElementById('toggle-verification-gate').addEventListener('change', generatePrompt);
-    document.getElementById('toggle-gdpr-mode').addEventListener('change', () => {
-      renderVerificationTable();
-      updatePreviewStudentDropdown();
-      generatePrompt();
-    });
-    function setActiveOutputTab(tabName) {
-      state.activeTab = tabName;
-      const tabs = {
-        full: document.getElementById('tab-full-prompt'),
-        mapping: document.getElementById('tab-mapping-only'),
-        pdf: document.getElementById('tab-pdf-generator'),
-      };
-      Object.entries(tabs).forEach(([key, el]) => {
-        if (!el) return;
-        const isActive = key === tabName;
-        el.className =
-          'pb-2 text-xs font-semibold border-b-2 cursor-pointer flex items-center gap-1.5 ' +
-          (isActive
-            ? 'border-indigo-600 text-indigo-600'
-            : 'border-transparent text-slate-500 hover:text-slate-700');
+      // Step 1 Inputs
+      document.getElementById('test-content-textarea').addEventListener('input', (e) => {
+        document.getElementById('test-char-count').textContent = `${e.target.value.length} tecken`;
       });
 
-      const promptWrapper = document.getElementById('prompt-output-wrapper');
-      const pdfWrapper = document.getElementById('pdf-generator-wrapper');
-      if (tabName === 'pdf') {
-        promptWrapper.classList.add('hidden');
-        pdfWrapper.classList.remove('hidden');
-        syncQuestionMappingRows();
-        updatePreviewStudentDropdown();
-      } else {
-        pdfWrapper.classList.add('hidden');
-        promptWrapper.classList.remove('hidden');
-        generatePrompt();
-      }
-    }
+      document.getElementById('resources-textarea').addEventListener('input', () => {
+        saveSettings();
+        refreshAllViews();
+      });
 
-    document.getElementById('tab-full-prompt').addEventListener('click', () => setActiveOutputTab('full'));
-    document.getElementById('tab-mapping-only').addEventListener('click', () => setActiveOutputTab('mapping'));
-    document.getElementById('tab-pdf-generator').addEventListener('click', () => setActiveOutputTab('pdf'));
+      document.getElementById('setting-chapter-title').addEventListener('input', () => {
+        saveSettings();
+        renderA4Preview();
+      });
 
-    document.getElementById('btn-sync-mapping-rows').addEventListener('click', () => {
-      syncQuestionMappingRows();
-      renderSinglePagePreview();
-      showToast('Frågetabellen synkad.');
-    });
+      document.getElementById('setting-enrichment').addEventListener('input', () => {
+        saveSettings();
+        renderA4Preview();
+      });
 
-    document.getElementById('btn-parse-ai-table').addEventListener('click', () => {
-      const raw = document.getElementById('ai-table-paste-input').value.trim();
-      if (!raw) return;
-      let updated = 0;
-      raw.split('\n').forEach((line) => {
-        const cleaned = line.replace(/^\|+|\|+$/g, '').trim();
-        const parts = cleaned.split('|').map((p) => p.trim());
-        if (parts.length >= 2) {
-          const qKey = parts[0].replace(/^fråga\s*/i, '').trim();
-          const skill = parts[1];
-          const resources = parts[2] || skill;
-          if (qKey && skill && !/^fråga$/i.test(qKey) && !/^-+$/.test(qKey)) {
-            state.questionMappings[qKey] = { skill, resources };
-            updated++;
+      document.getElementById('setting-checkin').addEventListener('input', () => {
+        saveSettings();
+        renderA4Preview();
+      });
+
+      document.getElementById('toggle-gdpr-mode').addEventListener('change', () => {
+        saveSettings();
+        renderVerificationTable();
+        renderA4Preview();
+      });
+
+      // Toggle Standard Enrichment Text
+      document.getElementById('btn-toggle-standard-enrichment').addEventListener('click', () => {
+        state.includeStandardEnrichment = !state.includeStandardEnrichment;
+        updateStandardEnrichmentUI();
+        saveSettings();
+        renderA4Preview();
+      });
+
+      // Presets Save / Load / Delete
+      document.getElementById('btn-save-preset').addEventListener('click', () => {
+        const bar = document.getElementById('save-preset-bar');
+        const nameInput = document.getElementById('new-preset-name');
+        bar.classList.remove('hidden');
+        nameInput.value = document.getElementById('setting-chapter-title').value.trim();
+        nameInput.focus();
+      });
+
+      document.getElementById('btn-cancel-save-preset').addEventListener('click', () => {
+        document.getElementById('save-preset-bar').classList.add('hidden');
+      });
+
+      document.getElementById('btn-confirm-save-preset').addEventListener('click', () => {
+        const name = document.getElementById('new-preset-name').value.trim();
+        const content = document.getElementById('resources-textarea').value.trim();
+        if (!name || !content) {
+          showToast('Ange ett namn och fyll i resurslistan först.');
+          return;
+        }
+        const presets = getSavedPresets();
+        presets[name] = content;
+        localStorage.setItem(STORAGE_KEYS.PRESETS, JSON.stringify(presets));
+        document.getElementById('save-preset-bar').classList.add('hidden');
+        renderPresetDropdown(name);
+        showToast(`Sparade resurslistan "${name}"!`);
+      });
+
+      document.getElementById('resource-preset-select').addEventListener('change', (e) => {
+        const key = e.target.value;
+        const presets = getSavedPresets();
+        const deleteBtn = document.getElementById('btn-delete-preset');
+        if (key && presets[key]) {
+          document.getElementById('resources-textarea').value = presets[key];
+          deleteBtn.classList.remove('hidden');
+          saveSettings();
+          refreshAllViews();
+          showToast(`Laddade "${key}"`);
+        } else {
+          deleteBtn.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('btn-delete-preset').addEventListener('click', () => {
+        const select = document.getElementById('resource-preset-select');
+        const key = select.value;
+        if (!key) return;
+        const presets = getSavedPresets();
+        delete presets[key];
+        localStorage.setItem(STORAGE_KEYS.PRESETS, JSON.stringify(presets));
+        renderPresetDropdown('');
+        showToast(`Tog bort "${key}"`);
+      });
+
+      // Excel Mapper Overrides
+      document.getElementById('select-sheet').addEventListener('change', (e) => {
+        loadSheet(e.target.value);
+      });
+
+      document.getElementById('select-header-row').addEventListener('change', (e) => {
+        setHeaderRow(Number(e.target.value));
+      });
+
+      document.getElementById('select-name-col').addEventListener('change', (e) => {
+        state.nameColIndex = Number(e.target.value);
+        renderQuestionColumnCheckboxes();
+        parseStudentsFromExcel();
+      });
+
+      document.getElementById('select-total-col').addEventListener('change', (e) => {
+        state.totalColIndex = Number(e.target.value);
+        state.maxScore = detectMaxScoreFromExcel();
+        renderQuestionColumnCheckboxes();
+        parseStudentsFromExcel();
+      });
+
+      document.querySelectorAll('input[name="scoring-mode"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          state.scoringMode = e.target.value;
+          parseStudentsFromExcel();
+        });
+      });
+
+      document.getElementById('btn-select-all-cols').addEventListener('click', () => {
+        const all = [];
+        state.headers.forEach((h, idx) => {
+          if (idx !== state.nameColIndex && idx !== state.totalColIndex && !isIgnoredSummaryHeader(h)) {
+            all.push(idx);
           }
-        }
+        });
+        state.questionColIndices = all;
+        state.maxScore = detectMaxScoreFromExcel();
+        renderQuestionColumnCheckboxes();
+        parseStudentsFromExcel();
       });
-      syncQuestionMappingRows();
-      renderSinglePagePreview();
-      showToast(`Uppdaterade ${updated} frågekopplingar från inklistrad tabell!`);
-    });
 
-    document.getElementById('select-preview-student').addEventListener('change', renderSinglePagePreview);
-
-    document.getElementById('btn-download-single-pdf').addEventListener('click', () => {
-      const idx = Number(document.getElementById('select-preview-student').value);
-      const student = state.parsedStudents[idx];
-      if (!student) {
-        showToast('Välj en elev i listan först.');
-        return;
-      }
-      const isGdpr = document.getElementById('toggle-gdpr-mode').checked;
-      const displayName = isGdpr ? student.anonName : student.realName;
-      const pdfDoc = buildSingleStudentPdfDoc(student);
-      pdfDoc.save(`Traningsplan_${sanitizeFileName(displayName)}.pdf`);
-      showToast(`Laddade ned Traningsplan_${sanitizeFileName(displayName)}.pdf`);
-    });
-
-    document.getElementById('btn-download-zip-pdfs').addEventListener('click', downloadZipOfStudentPdfs);
-
-    document.getElementById('btn-copy-prompt').addEventListener('click', () => {
-      const output = els.generatedPromptOutput;
-      output.select();
-      output.setSelectionRange(0, output.value.length);
-      try {
-        document.execCommand('copy');
-        showToast('Prompt kopierad till urklipp!');
-      } catch (err) {
-        showToast('Markera texten och tryck Ctrl+C / Cmd+C.');
-      }
-    });
-
-    // Presets (localStorage)
-    function loadPresetsDropdown() {
-      const select = document.getElementById('resource-preset-select');
-      const saved = JSON.parse(localStorage.getItem('tp_resource_presets') || '{}');
-      select.innerHTML = '<option value="">Sparade listor...</option>';
-      Object.keys(saved).forEach((name) => {
-        const opt = document.createElement('option');
-        opt.value = name;
-        opt.textContent = name;
-        select.appendChild(opt);
+      document.getElementById('btn-deselect-all-cols').addEventListener('click', () => {
+        state.questionColIndices = [];
+        state.maxScore = detectMaxScoreFromExcel();
+        renderQuestionColumnCheckboxes();
+        parseStudentsFromExcel();
       });
-    }
 
-    document.getElementById('btn-save-preset').addEventListener('click', () => {
-      document.getElementById('save-preset-bar').classList.remove('hidden');
-      document.getElementById('new-preset-name').focus();
-    });
-
-    document.getElementById('btn-cancel-save-preset').addEventListener('click', () => {
-      document.getElementById('save-preset-bar').classList.add('hidden');
-    });
-
-    document.getElementById('btn-confirm-save-preset').addEventListener('click', () => {
-      const name = document.getElementById('new-preset-name').value.trim();
-      const content = els.resourcesTextarea.value.trim();
-      if (!name || !content) return;
-      const saved = JSON.parse(localStorage.getItem('tp_resource_presets') || '{}');
-      saved[name] = content;
-      localStorage.setItem('tp_resource_presets', JSON.stringify(saved));
-      document.getElementById('new-preset-name').value = '';
-      document.getElementById('save-preset-bar').classList.add('hidden');
-      loadPresetsDropdown();
-      showToast(`Sparade listan "${name}"`);
-    });
-
-    document.getElementById('resource-preset-select').addEventListener('change', (e) => {
-      const name = e.target.value;
-      if (!name) return;
-      const saved = JSON.parse(localStorage.getItem('tp_resource_presets') || '{}');
-      if (saved[name]) {
-        els.resourcesTextarea.value = saved[name];
-        generatePrompt();
-        showToast(`Laddade "${name}"`);
-      }
-    });
-
-    function saveSettings() {
-      localStorage.setItem(
-        'tp_builder_settings',
-        JSON.stringify({
-          chapterTitle: document.getElementById('setting-chapter-title').value,
-          enrichment: document.getElementById('setting-enrichment').value,
-          checkin: document.getElementById('setting-checkin').value,
-        })
-      );
-    }
-
-    document.getElementById('btn-load-example').addEventListener('click', () => {
-      document.getElementById('setting-chapter-title').value = '3.9 Funktioner';
-      els.testContentTextarea.value = `1a. Bestäm f(2) med hjälp av grafen.\n1b. Lös ekvationen f(x) = 2 med hjälp av grafen.\n2a. Låt f(x) = 15 - 4x och beräkna f(2).\n2b. Lös ekvationen f(x) = 11.\n3. Den linjära funktionen y = 2x + 3 är given. Fyll i de tomma rutorna i värdetabellen.\n4a. Skriv en funktion som beskriver totala kostnaden y kr efter x timmar.\n4b. Hur mycket kostade mopeden att hyra under 5 timmar?\n4c. Hur många timmar kan man hyra mopeden för 360 kr?\n5. Para ihop rätt funktion med rätt graf.\n6a. Hur mycket betalade Tage för bilen (y = 40 000 * 0,74^x)?\n6b. Hur stor är värdeminskningen i procent per år?\n7a. Beräkna bilens värde efter 20 år (y = 160 000 * 0,85^x).\n7b. När är bilen värd 48 000 kr?`;
-      els.testCharCount.textContent = `${els.testContentTextarea.value.length} tecken`;
-      els.resourcesTextarea.value = `3.0 Koordinatsystem\n3.1 Tolka grafer\n3.2 Proportionalitet\n3.3 Beskrivsättet f(x) grafiskt\n3.4 Beskrivsättet f(x) algebraiskt\n3.5 Funktioner ordproblem\n3.6 Blandade uppgifter\n3.7 Förändringsfaktorer & upprepande förändringar\n3.8 Exponentiella funktioner`;
-      els.priorityOrder.value = '';
-      els.inputMaxScore.value = '';
-
-      const mockSheet = [
-        ['', '', '', '', '', 'Uppgift', '', '', '', '', '', '', '', '', ''],
-        ['', '', '', '', '', '1', '2', '3', '4', '5', '6', '7a', '7b', '8', '9'],
-        ['Namn/elev', 'Grundläggande nivå', 'Medelnivå', 'Avancerad nivå', 'Tot', 'G (p)', 'G (m)', 'G (p)', 'G (p)', 'M (p)', 'M (m)', 'M (p)', 'A (r)', 'M (m)', 'A (p)'],
-        ['Alva Lindqvist', 4, 4, 2, 10, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-        ['Egon Stoltz', 6, 1, 0, 7, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0],
-        ['Maya Hassan', 2, 3, 0, 5, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0],
-        ['Dion Gashi', '–', '–', '–', '–', '–', '–', '–', '–', '–', '–', '–', '–', '–', '–'],
-        ['Lucas Nyström', 3, 5, 0, 8, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0],
-        ['Klassens medelvärde', 3.8, 3.3, 0.5, 7.5, 0.8, 0.8, 1.0, 0.5, 1.0, 1.0, 0.8, 0.5, 0.8, 0.3],
-      ];
-
-      state.workbook = { SheetNames: ['Resultat Kunskapsmatrisen'], Sheets: {} };
-      state.rawRows = mockSheet;
-      els.excelFileBadge.textContent = 'Kunskapsmatrisen_2.8_Algebra.xlsx';
-      els.excelFileBadge.classList.remove('hidden');
-
-      els.selectSheet.innerHTML = '<option value="Resultat Kunskapsmatrisen">Resultat Kunskapsmatrisen</option>';
-      els.selectHeaderRow.innerHTML = '';
-      mockSheet.slice(0, 6).forEach((r, i) => {
-        const preview = r.filter((c) => String(c).trim() !== '').slice(0, 5).join(' | ');
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = `Rad ${i + 1}: ${preview.slice(0, 38)}...`;
-        els.selectHeaderRow.appendChild(opt);
+      // Auto-match button
+      document.getElementById('btn-auto-match-keywords').addEventListener('click', () => {
+        autoMatchQuestionsByKeywords(true);
       });
-      els.selectHeaderRow.value = 1;
 
-      els.columnMapperPanel.classList.remove('hidden');
-      state.questionMappings = {
-        '1': { skill: '3.0 Koordinatsystem & 3.1 Tolka grafer', resources: 'App 3.0 Koordinatsystem; App 3.1 Tolka grafer' },
-        '2': { skill: '3.2 Proportionalitet', resources: 'App 3.2 Proportionalitet; Arbetsblad 3.2' },
-        '3': { skill: '3.3 Beskrivsättet f(x) grafiskt', resources: 'App 3.3 Beskrivsättet f(x) grafiskt' },
-        '4': { skill: '3.4 Beskrivsättet f(x) algebraiskt', resources: 'App 3.4 Beskrivsättet f(x) algebraiskt' },
-        '5': { skill: '3.5 Funktioner ordproblem', resources: 'App 3.5 Funktioner ordproblem' },
-        '6': { skill: '3.6 Blandade uppgifter', resources: 'App 3.6 Blandade uppgifter' },
-        '7a': { skill: '3.7 Förändringsfaktorer & upprepande förändringar', resources: 'App 3.7 Förändringsfaktorer' },
-        '7b': { skill: '3.7 Förändringsfaktorer & upprepande förändringar', resources: 'App 3.7 Förändringsfaktorer; Läroboken s. 124' },
-        '8': { skill: '3.8 Exponentiella funktioner', resources: 'App 3.8 Exponentiella funktioner' },
-        '9': { skill: '3.8 Exponentiella funktioner (modellering)', resources: 'App 3.8 Exponentiella funktioner; Läroboken s. 128' },
-      };
-      setHeaderRow(1);
-      saveSettings();
-      showToast('Kunskapsmatrisen-exempel laddat!');
+      // Preview Navigation & Combined PDF Download
+      document.getElementById('btn-prev-student').addEventListener('click', () => {
+        if (state.students.length === 0) return;
+        state.previewStudentIdx =
+          (state.previewStudentIdx - 1 + state.students.length) % state.students.length;
+        renderVerificationTable();
+        renderA4Preview();
+      });
+
+      document.getElementById('btn-next-student').addEventListener('click', () => {
+        if (state.students.length === 0) return;
+        state.previewStudentIdx = (state.previewStudentIdx + 1) % state.students.length;
+        renderVerificationTable();
+        renderA4Preview();
+      });
+
+      document.getElementById('select-preview-student').addEventListener('change', (e) => {
+        if (e.target.value === '') return;
+        state.previewStudentIdx = Number(e.target.value);
+        renderVerificationTable();
+        renderA4Preview();
+      });
+
+      document.getElementById('btn-download-combined-pdf').addEventListener('click', downloadCombinedPdf);
+
+      // Load Example Data (3.9 Funktioner)
+      document.getElementById('btn-load-example').addEventListener('click', () => {
+        document.getElementById('setting-chapter-title').value = '3.9 Funktioner';
+        document.getElementById('test-content-textarea').value = EXAMPLE_TEST_TEXT;
+        document.getElementById('test-char-count').textContent = `${EXAMPLE_TEST_TEXT.length} tecken`;
+        document.getElementById('resources-textarea').value = EXAMPLE_RESOURCES;
+
+        state.workbook = null;
+        state.headers = ['1a', '1b', '2a', '2b', '3', '4a', '4b', '4c', '5', '6a', '6b', '7a', '7b'];
+        state.questionColIndices = state.headers.map((_, i) => i);
+        state.students = JSON.parse(JSON.stringify(EXAMPLE_STUDENTS));
+        state.previewStudentIdx = 0;
+
+        // Pre-map 3.9 Funktioner questions accurately to 3.0-3.8 resources
+        state.questionMappings = {
+          '1a': 3, // 3.3 Beskrivsättet f(x) grafiskt
+          '1b': 3, // 3.3 Beskrivsättet f(x) grafiskt
+          '2a': 4, // 3.4 Beskrivsättet f(x) algebraiskt
+          '2b': 4, // 3.4 Beskrivsättet f(x) algebraiskt
+          '3': 4,  // 3.4 Beskrivsättet f(x) algebraiskt
+          '4a': 5, // 3.5 Funktioner ord problem
+          '4b': 5, // 3.5 Funktioner ord problem
+          '4c': 5, // 3.5 Funktioner ord problem
+          '5': 6,  // 3.6 Blandade uppgifter
+          '6a': 7, // 3.7 Förändringsfaktorer & upprepande förändringar
+          '6b': 7, // 3.7 Förändringsfaktorer & upprepande förändringar
+          '7a': 8, // 3.8 Exponentiella funktioner
+          '7b': 8, // 3.8 Exponentiella funktioner
+        };
+
+        document.getElementById('pdf-status-badge').textContent = 'Exempelprov';
+        document.getElementById('pdf-status-badge').classList.remove('hidden');
+        document.getElementById('excel-file-badge').textContent = 'Exempelklass (5 elever)';
+        document.getElementById('excel-file-badge').classList.remove('hidden');
+
+        refreshAllViews();
+        showToast('Laddade exempeldata för 3.9 Funktioner!');
+      });
+
+      // Reset Button
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        state.workbook = null;
+        state.sheetNames = [];
+        state.rawRows = [];
+        state.headers = [];
+        state.questionColIndices = [];
+        state.students = [];
+        state.questionMappings = {};
+        state.previewStudentIdx = 0;
+
+        document.getElementById('setting-chapter-title').value = '';
+        document.getElementById('setting-enrichment').value = '';
+        document.getElementById('test-content-textarea').value = '';
+        document.getElementById('test-char-count').textContent = '0 tecken';
+        document.getElementById('resources-textarea').value = '';
+        document.getElementById('pdf-status-badge').classList.add('hidden');
+        document.getElementById('pdf-feedback-banner').classList.add('hidden');
+        document.getElementById('pdf-dropzone-title').textContent = 'Klicka eller dra in provets PDF-fil här';
+        document.getElementById('excel-file-badge').classList.add('hidden');
+        document.getElementById('excel-dropzone-title').textContent = 'Ladda upp Excel-fil (.xlsx, .xls, .csv)';
+        document.getElementById('excel-dropzone-subtitle').textContent = 'Dra och släpp eller klicka här';
+        document.getElementById('column-mapper-panel').classList.add('hidden');
+
+        saveSettings();
+        refreshAllViews();
+        showToast('Återställt!');
+      });
+
+      refreshAllViews();
     });
-
-    document.getElementById('btn-reset').addEventListener('click', () => {
-      els.testContentTextarea.value = '';
-      els.testCharCount.textContent = '0 tecken';
-      els.resourcesTextarea.value = '';
-      els.priorityOrder.value = '';
-      els.pdfStatusBadge.classList.add('hidden');
-      els.pdfFeedbackBanner.classList.add('hidden');
-      els.pdfDropzoneTitle.textContent = 'Klicka eller dra in provets PDF-fil här';
-      els.pdfDropzoneSubtitle.textContent = 'Text från alla sidor läses in lokalt via PDF.js';
-      els.excelFileBadge.classList.add('hidden');
-      els.excelDropzoneTitle.textContent = 'Ladda upp Excel-fil (.xlsx, .xls, .csv)';
-      els.columnMapperPanel.classList.add('hidden');
-      state.workbook = null;
-      state.rawRows = [];
-      state.parsedStudents = [];
-      renderVerificationTable();
-      generatePrompt();
-      showToast('Alla fält rensade.');
-    });
-
-    // Initialize on load
-    loadPresetsDropdown();
-    generatePrompt();
   </script>
 </body>
 </html>
